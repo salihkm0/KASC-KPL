@@ -24,8 +24,8 @@ const emitFullMatchPayload = async (req, matchId) => {
       .populate('manOfTheMatch', 'fullName slug photo jerseyNumber')
       .lean(),
     MatchEvent.find({ match: matchId })
-      .populate('team', 'name shortName primaryColor')
-      .populate('player assistPlayer playerOut', 'fullName slug jerseyNumber position')
+      .populate('team', 'name shortName primaryColor logo')
+      .populate('player assistPlayer playerOut', 'fullName slug jerseyNumber position photo')
       .sort({ minute: 1, addedTime: 1, createdAt: 1 })
       .lean(),
   ]);
@@ -233,6 +233,13 @@ router.post('/:id/events', authorize('super_admin', 'admin', 'match_official'), 
     }
 
     const payload = await emitFullMatchPayload(req, match._id);
+    if (type === 'goal' || type === 'penalty_goal') {
+      const io = req.app.get('io');
+      const scoredEvent = payload.events.find((e) => String(e._id) === String(event._id));
+      if (io && scoredEvent) {
+        io.emit('goal_scored', { match: payload.match, event: scoredEvent });
+      }
+    }
     await logAudit(req, {
       action: 'ADD_MATCH_EVENT',
       entity: 'MatchEvent',
@@ -277,6 +284,13 @@ router.delete('/:id/events/:eventId', authorize('super_admin', 'admin', 'match_o
     }
 
     const payload = await emitFullMatchPayload(req, match._id);
+    if (type === 'goal' || type === 'penalty_goal') {
+      const io = req.app.get('io');
+      const scoredEvent = payload.events.find((e) => String(e._id) === String(event._id));
+      if (io && scoredEvent) {
+        io.emit('goal_scored', { match: payload.match, event: scoredEvent });
+      }
+    }
     await logAudit(req, {
       action: 'DELETE_MATCH_EVENT',
       entity: 'MatchEvent',
@@ -413,6 +427,13 @@ router.post('/:id/live-action', authorize('super_admin', 'admin', 'match_officia
     await syncKnockoutBracket();
 
     const payload = await emitFullMatchPayload(req, match._id);
+    if (type === 'goal' || type === 'penalty_goal') {
+      const io = req.app.get('io');
+      const scoredEvent = payload.events.find((e) => String(e._id) === String(event._id));
+      if (io && scoredEvent) {
+        io.emit('goal_scored', { match: payload.match, event: scoredEvent });
+      }
+    }
     await logAudit(req, {
       action: `LIVE_${action.toUpperCase()}`,
       entity: 'Match',
