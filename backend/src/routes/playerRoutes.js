@@ -172,4 +172,77 @@ router.delete('/:id', authorize('super_admin', 'admin'), async (req, res, next) 
   }
 });
 
+// Transfer a player to another team
+router.post('/:id/transfer', authorize('super_admin', 'admin'), async (req, res, next) => {
+  try {
+    const { targetTeamId, newJerseyNumber } = req.body;
+    if (!targetTeamId) {
+      return res.status(400).json({ message: 'Target team is required' });
+    }
+
+    const [player, targetTeam] = await Promise.all([
+      Player.findById(req.params.id).populate('team', 'name shortName'),
+      Team.findById(targetTeamId),
+    ]);
+
+    if (!player) return res.status(404).json({ message: 'Player not found' });
+    if (!targetTeam) return res.status(404).json({ message: 'Target team not found' });
+
+    const oldTeamId = String(player.team?._id || player.team);
+    if (oldTeamId === String(targetTeam._id)) {
+      return res.status(400).json({ message: 'Player is already in this team' });
+    }
+
+    // Determine jersey number in target team
+    let finalJersey = newJerseyNumber ? Number(newJerseyNumber) : player.jerseyNumber;
+    const existingWithJersey = await Player.findOne({
+      team: targetTeam._id,
+      jerseyNumber: finalJersey,
+    });
+
+    if (existingWithJersey) {
+      if (newJerseyNumber) {
+        return res.status(409).json({
+          message: `Jersey #${finalJersey} is already taken by ${existingWithJersey.fullName} in ${targetTeam.name}`,
+        });
+      }
+      // Auto-find next available jersey number if user didn't specify one
+      const used = new Set(
+        (await Player.find({ team: targetTeam._id }).select('jerseyNumber').lean()).map(
+          (p) => p.jerseyNumber
+        )
+      );
+      let candidate = 1;
+      while (used.has(candidate) && candidate <= 99) candidate++;
+      finalJersey = candidate;
+    }
+
+    const oldTeamName = player.team?.name || 'Previous Team';
+
+    if (player.isCaptain) {
+      await Team.findByIdAndUpdate(oldTeamId, { captain: null });
+    }
+
+    player.team = targetTeam._id;
+    player.jerseyNumber = finalJersey;
+    player.isCaptain = false;
+    player.isViceCaptain = false;
+    await player.save();
+
+    await PlayerStatistics.updateOne({ player: player._id }, { $set: { team: targetTeam._id } });
+
+    await logAudit(req, {
+      action: 'TRANSFER_PLAYER',
+      entity: 'Player',
+      entityId: player._id,
+      details: `Transferred ${player.fullName} from ${oldTeamName} to ${targetTeam.name} (#${finalJersey})`,
+    });
+
+    const updated = await Player.findById(player._id).populate('team', 'name shortName');
+    res.json(updated);
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default router;

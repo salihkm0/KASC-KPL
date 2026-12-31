@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Pencil, Trash2, X } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, ArrowLeftRight } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 import { Player, Team } from '../../types';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
@@ -12,6 +12,10 @@ export const AdminPlayersPage: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Player | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [transferPlayer, setTransferPlayer] = useState<Player | null>(null);
+  const [transferTeamId, setTransferTeamId] = useState('');
+  const [transferJersey, setTransferJersey] = useState('');
+  const [transferError, setTransferError] = useState('');
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [error, setError] = useState('');
 
@@ -105,6 +109,33 @@ export const AdminPlayersPage: React.FC = () => {
     load();
   };
 
+  const openTransfer = (p: Player) => {
+    setTransferPlayer(p);
+    setTransferError('');
+    const otherTeam = teams.find((t) => String(t._id) !== String(p.team?._id));
+    setTransferTeamId(otherTeam?._id || '');
+    setTransferJersey(String(p.jerseyNumber));
+  };
+
+  const handleTransfer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!transferPlayer) return;
+    setTransferError('');
+    try {
+      await apiFetch(`/admin/players/${transferPlayer._id}/transfer`, {
+        method: 'POST',
+        body: JSON.stringify({
+          targetTeamId: transferTeamId,
+          newJerseyNumber: transferJersey ? Number(transferJersey) : undefined,
+        }),
+      });
+      setTransferPlayer(null);
+      load();
+    } catch (err: any) {
+      setTransferError(err.message || 'Transfer failed');
+    }
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -156,6 +187,13 @@ export const AdminPlayersPage: React.FC = () => {
               </p>
             </div>
             <div className="flex gap-1.5 shrink-0">
+              <button
+                onClick={() => openTransfer(p)}
+                className="p-2 rounded-lg bg-emerald-50 text-emerald-700"
+                title="Transfer Player"
+              >
+                <ArrowLeftRight className="w-4 h-4" />
+              </button>
               <button onClick={() => openEdit(p)} className="p-2 rounded-lg bg-slate-100 text-slate-700">
                 <Pencil className="w-4 h-4" />
               </button>
@@ -194,7 +232,14 @@ export const AdminPlayersPage: React.FC = () => {
                 <td className="py-3 px-4 text-center font-mono text-slate-700">
                   {p.stats?.goals ?? 0} / {p.stats?.assists ?? 0}
                 </td>
-                <td className="py-3 px-4 text-right space-x-1.5">
+                <td className="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
+                  <button
+                    onClick={() => openTransfer(p)}
+                    className="p-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700"
+                    title="Transfer to another team"
+                  >
+                    <ArrowLeftRight className="w-4 h-4" />
+                  </button>
                   <button onClick={() => openEdit(p)} className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">
                     <Pencil className="w-4 h-4" />
                   </button>
@@ -316,6 +361,85 @@ export const AdminPlayersPage: React.FC = () => {
               >
                 {editing ? 'Update Player' : 'Add Player'}
               </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {transferPlayer && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 p-6 space-y-4 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-2xl font-bold uppercase text-slate-900 flex items-center gap-2">
+                <ArrowLeftRight className="w-5 h-5 text-emerald-600" />
+                Transfer Player
+              </h2>
+              <button onClick={() => setTransferPlayer(null)} className="text-slate-400 hover:text-slate-700">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+              <p className="font-bold text-slate-900 text-sm">{transferPlayer.fullName}</p>
+              <p className="text-slate-500 mt-0.5">
+                Current Team: <strong>{transferPlayer.team?.name}</strong> (#{transferPlayer.jerseyNumber})
+              </p>
+            </div>
+
+            {transferError && (
+              <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
+                {transferError}
+              </div>
+            )}
+
+            <form onSubmit={handleTransfer} className="space-y-3.5">
+              <div>
+                <label className="text-xs text-slate-600 font-medium block mb-1">Transfer To Team *</label>
+                <select
+                  required
+                  value={transferTeamId}
+                  onChange={(e) => setTransferTeamId(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-sm text-slate-900"
+                >
+                  {teams
+                    .filter((t) => String(t._id) !== String(transferPlayer.team?._id))
+                    .map((t) => (
+                      <option key={t._id} value={t._id}>
+                        {t.name}
+                      </option>
+                    ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-xs text-slate-600 font-medium block mb-1">
+                  New Jersey # (optional)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={99}
+                  value={transferJersey}
+                  onChange={(e) => setTransferJersey(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-sm font-mono text-slate-900"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setTransferPlayer(null)}
+                  className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-xs font-semibold text-white uppercase tracking-wider"
+                >
+                  Confirm Transfer
+                </button>
+              </div>
             </form>
           </div>
         </div>
