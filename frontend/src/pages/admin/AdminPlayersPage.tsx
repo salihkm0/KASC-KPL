@@ -139,7 +139,36 @@ export const AdminPlayersPage: React.FC = () => {
         </select>
       </div>
 
-      <div className="rounded-xl bg-white border border-slate-200 overflow-x-auto">
+      {/* Mobile Card View */}
+      <div className="md:hidden space-y-2.5">
+        {players.map((p) => (
+          <div key={p._id} className="rounded-xl bg-white border border-slate-200 p-3.5 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-semibold text-sm text-slate-900 truncate">
+                <span className="font-mono text-emerald-700 mr-1.5">#{p.jerseyNumber}</span>
+                {p.fullName}
+                {p.isCaptain && (
+                  <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">C</span>
+                )}
+              </p>
+              <p className="text-xs text-slate-500">
+                {p.team?.name || '-'} • {p.position} • {p.stats?.goals ?? 0}G / {p.stats?.assists ?? 0}A
+              </p>
+            </div>
+            <div className="flex gap-1.5 shrink-0">
+              <button onClick={() => openEdit(p)} className="p-2 rounded-lg bg-slate-100 text-slate-700">
+                <Pencil className="w-4 h-4" />
+              </button>
+              <button onClick={() => setDeleteId(p._id)} className="p-2 rounded-lg bg-rose-50 text-rose-600">
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop Table View */}
+      <div className="hidden md:block rounded-xl bg-white border border-slate-200 overflow-x-auto">
         <table className="w-full text-sm text-left min-w-[540px]">
           <thead>
             <tr className="border-b border-slate-200 text-[11px] uppercase text-slate-500 bg-slate-50">

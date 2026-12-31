@@ -171,7 +171,54 @@ export const AdminMatchesPage: React.FC = () => {
         ))}
       </div>
 
-      <div className="rounded-xl bg-white border border-slate-200 overflow-x-auto">
+      {/* Mobile Card View */}
+      <div className="md:hidden space-y-3">
+        {visibleMatches.map((m) => (
+          <div key={m._id} className="rounded-xl bg-white border border-slate-200 p-4 space-y-2.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-bold uppercase text-emerald-700">
+                #{m.matchNumber} • {m.round}
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-semibold">
+                {m.status === 'Upcoming' ? 'Scheduled' : m.status === 'Full Time' ? 'Completed' : m.status}
+              </span>
+            </div>
+            <div className="font-semibold text-sm text-slate-900">
+              {m.homeTeam?.name || m.homePlaceholder || 'TBD'}{' '}
+              <span className="font-mono text-emerald-700 mx-1">{m.homeScore}-{m.awayScore}</span>{' '}
+              {m.awayTeam?.name || m.awayPlaceholder || 'TBD'}
+            </div>
+            <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+              <span className="text-[11px] text-slate-500">
+                {new Date(m.matchDate).toLocaleDateString()} • {m.kickOffTime}
+              </span>
+              <div className="flex gap-1.5">
+                <Link
+                  to={`/admin/live-control?match=${m._id}`}
+                  className="p-2 rounded-lg bg-rose-50 text-rose-600"
+                >
+                  <Radio className="w-4 h-4" />
+                </Link>
+                <button
+                  onClick={() => openEdit(m)}
+                  className="p-2 rounded-lg bg-slate-100 text-slate-700"
+                >
+                  <Pencil className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => setDeleteId(m._id)}
+                  className="p-2 rounded-lg bg-rose-50 text-rose-600"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop Table View */}
+      <div className="hidden md:block rounded-xl bg-white border border-slate-200 overflow-x-auto">
         <table className="w-full text-sm text-left min-w-[600px]">
           <thead>
             <tr className="border-b border-slate-200 text-[11px] uppercase text-slate-500 bg-slate-50">
