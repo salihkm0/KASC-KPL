@@ -115,6 +115,21 @@ router.put('/:id', authorize('super_admin', 'admin', 'match_official'), async (r
       updates.isResultPublished = true;
     }
 
+    // Enforce single live match at a time
+    if (updates.status && ['Live', 'Half Time'].includes(updates.status)) {
+      const otherLive = await Match.findOne({
+        _id: { $ne: existing._id },
+        status: { $in: ['Live', 'Half Time'] },
+      })
+        .populate('homeTeam awayTeam', 'shortName name')
+        .lean();
+      if (otherLive) {
+        return res.status(400).json({
+          message: `Match #${otherLive.matchNumber} (${otherLive.homeTeam?.shortName || 'HOM'} vs ${otherLive.awayTeam?.shortName || 'AWY'}) is currently live. Only one match can be live at a time.`,
+        });
+      }
+    }
+
     // Validate knockout match readiness before allowing completion
     if (
       (existing.stage === 'Semi-Final' || existing.stage === 'Final') &&
@@ -313,8 +328,23 @@ router.post('/:id/live-action', authorize('super_admin', 'admin', 'match_officia
     if (!match) return res.status(404).json({ message: 'Match not found' });
 
     const { action, minute, homeScore, awayScore, matchDuration, streamUrl, showStream } = req.body;
-    const duration = match.matchDuration || 16;
+    const duration = match.matchDuration || 18;
     const halfDuration = Math.floor(duration / 2);
+
+    // Enforce single live match at a time when starting/resuming/going half-time
+    if (['start', 'resume', 'start_second_half', 'half_time'].includes(action)) {
+      const otherLive = await Match.findOne({
+        _id: { $ne: match._id },
+        status: { $in: ['Live', 'Half Time'] },
+      })
+        .populate('homeTeam awayTeam', 'shortName name')
+        .lean();
+      if (otherLive) {
+        return res.status(400).json({
+          message: `Match #${otherLive.matchNumber} (${otherLive.homeTeam?.shortName || 'HOM'} vs ${otherLive.awayTeam?.shortName || 'AWY'}) is currently live. End it before starting another match.`,
+        });
+      }
+    }
 
     const computeCurrentElapsed = () => {
       let total = match.elapsedSeconds || 0;
