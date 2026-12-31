@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Plus, Pencil, Trash2, X, Radio } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../../lib/api';
+import { getSocket } from '../../lib/socket';
 import { Match, Team } from '../../types';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 
@@ -38,6 +39,12 @@ export const AdminMatchesPage: React.FC = () => {
   useEffect(() => {
     load();
     apiFetch<Team[]>('/admin/teams').then(setTeams).catch(() => {});
+    const socket = getSocket();
+    const onLiveUpdate = () => load();
+    socket.on('live_scoreboard_update', onLiveUpdate);
+    return () => {
+      socket.off('live_scoreboard_update', onLiveUpdate);
+    };
   }, []);
 
   const openCreate = () => {

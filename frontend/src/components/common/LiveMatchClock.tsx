@@ -4,7 +4,7 @@ import { Match } from '../../types';
 export function computeElapsedSeconds(match: Match | null | undefined): number {
   if (!match) return 0;
   let total = match.elapsedSeconds ?? (match.currentMinute || 0) * 60;
-  if (match.timerRunning && match.timerStartedAt) {
+  if (match.timerRunning && match.status === 'Live' && match.timerStartedAt) {
     total += Math.max(0, Math.floor((Date.now() - new Date(match.timerStartedAt).getTime()) / 1000));
   }
   return total;
@@ -15,13 +15,21 @@ export function useLiveMatchTime(match: Match | null | undefined) {
 
   useEffect(() => {
     setTotalSeconds(computeElapsedSeconds(match));
-    if (!match?.timerRunning) return;
+    if (!match?.timerRunning || match?.status !== 'Live') return;
 
     const id = setInterval(() => {
       setTotalSeconds(computeElapsedSeconds(match));
     }, 1000);
     return () => clearInterval(id);
-  }, [match?._id, match?.timerRunning, match?.timerStartedAt, match?.elapsedSeconds, match?.currentMinute]);
+  }, [
+    match?._id,
+    match?.status,
+    match?.half,
+    match?.timerRunning,
+    match?.timerStartedAt,
+    match?.elapsedSeconds,
+    match?.currentMinute,
+  ]);
 
   const duration = match?.matchDuration || 16;
   const halfDuration = Math.floor(duration / 2);

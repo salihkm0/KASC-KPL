@@ -13,6 +13,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
+import { getSocket } from '../../lib/socket';
 import { Match, MatchEvent, Player } from '../../types';
 import { TeamBadge } from '../../components/common/TeamBadge';
 import { useLiveMatchTime } from '../../components/common/LiveMatchClock';
@@ -28,6 +29,7 @@ export const AdminLiveControlPage: React.FC = () => {
   const [minuteInput, setMinuteInput] = useState('0');
   const [durationInput, setDurationInput] = useState('16');
   const [feedback, setFeedback] = useState('');
+  const [actionBusy, setActionBusy] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [manualMinute, setManualMinute] = useState(false);
 
@@ -70,10 +72,22 @@ export const AdminLiveControlPage: React.FC = () => {
   };
 
   useEffect(() => {
-    if (selectedId) {
-      setManualMinute(false);
-      loadSelectedMatch(selectedId);
-    }
+    if (!selectedId) return;
+    setManualMinute(false);
+    loadSelectedMatch(selectedId);
+
+    const socket = getSocket();
+    socket.emit('join_match', selectedId);
+    const onMatchUpdate = (payload: { match: Match; events?: MatchEvent[] }) => {
+      if (payload?.match?._id === selectedId) {
+        syncMatchState(payload.match, payload.events);
+      }
+    };
+    socket.on('match_update', onMatchUpdate);
+    return () => {
+      socket.emit('leave_match', selectedId);
+      socket.off('match_update', onMatchUpdate);
+    };
   }, [selectedId]);
 
   // Keep event minute synced automatically with live match time unless manually overridden
@@ -91,17 +105,66 @@ export const AdminLiveControlPage: React.FC = () => {
   };
 
   const sendLiveAction = async (action: string, extra: Record<string, any> = {}) => {
-    if (!match) return;
-    const res = await apiFetch<{ match: Match; events: MatchEvent[] }>(
-      `/admin/matches/${match._id}/live-action`,
-      {
-        method: 'POST',
-        body: JSON.stringify({ action, ...extra }),
-      }
-    );
-    syncMatchState(res.match, res.events || []);
-    setFeedback(`Updated: ${action.replace(/_/g, ' ')}`);
-    setTimeout(() => setFeedback(''), 2500);
+    if (!match || actionBusy) return;
+    setActionBusy(true);
+
+    // Instant optimistic update for pause/resume/half_time/full_time/publish
+    if (action === 'pause') {
+      setMatch((prev) =>
+        prev
+          ? {
+              ...prev,
+              timerRunning: false,
+              timerStartedAt: null,
+              elapsedSeconds: liveTime.totalSeconds,
+              currentMinute: Math.floor(liveTime.totalSeconds / 60),
+            }
+          : prev
+      );
+    } else if (action === 'full_time' || action === 'publish_result') {
+      setMatch((prev) =>
+        prev
+          ? {
+              ...prev,
+              status: 'Full Time',
+              half: 'Full Time',
+              timerRunning: false,
+              timerStartedAt: null,
+              isResultPublished: action === 'publish_result' ? true : prev.isResultPublished,
+            }
+          : prev
+      );
+    } else if (action === 'half_time') {
+      setMatch((prev) =>
+        prev
+          ? {
+              ...prev,
+              status: 'Half Time',
+              half: 'Half Time',
+              timerRunning: false,
+              timerStartedAt: null,
+            }
+          : prev
+      );
+    }
+
+    try {
+      const res = await apiFetch<{ match: Match; events: MatchEvent[] }>(
+        `/admin/matches/${match._id}/live-action`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ action, ...extra }),
+        }
+      );
+      syncMatchState(res.match, res.events || []);
+      setFeedback(`Updated: ${action.replace(/_/g, ' ')}`);
+      setTimeout(() => setFeedback(''), 2500);
+    } catch (err: any) {
+      setFeedback(err.message || 'Failed to update match');
+      loadSelectedMatch(match._id);
+    } finally {
+      setActionBusy(false);
+    }
   };
 
   const handleAddEvent = async (e: React.FormEvent) => {
