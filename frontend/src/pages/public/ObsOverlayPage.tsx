@@ -58,84 +58,78 @@ export const ObsOverlayPage: React.FC = () => {
       : 'PRE';
 
   return (
-    <div className="min-h-screen w-full bg-transparent p-8 select-none">
+    <div className="min-h-screen w-full bg-transparent p-7 select-none">
       <GoalCelebrationListener />
 
-      {/* Top Broadcast Row */}
       <div className="flex items-start justify-between gap-6">
-        {/* Top-Left Pro TV Scorebug (High Contrast & Readable on Mobile) */}
-        <div className="inline-flex flex-col items-start gap-2 drop-shadow-[0_10px_25px_rgba(0,0,0,0.65)]">
-          <div className="inline-flex items-stretch h-14 rounded-xl overflow-hidden border-2 border-white/20 bg-[#0F172A] text-white">
-            {/* KPL Crest Block */}
-            <div className="bg-emerald-600 px-4 flex items-center gap-2.5">
-              <img
-                src="/kasc-logo.jpg"
-                alt="KPL"
-                className="w-8 h-8 rounded-full object-cover border-2 border-white/40"
-              />
-              <span className="font-display text-xl font-extrabold uppercase tracking-wider text-white">
-                KPL
-              </span>
-            </div>
+        {/* Top-Left Minimal Broadcast Scorebug */}
+        <div className="inline-flex items-stretch h-12 rounded-lg overflow-hidden bg-white/95 text-slate-900 shadow-[0_8px_24px_rgba(0,0,0,0.35)] border border-slate-200/80">
+          {/* League Tag */}
+          <div className="bg-slate-950 text-white px-3.5 flex items-center gap-2">
+            <img
+              src="/kasc-logo.jpg"
+              alt="KPL"
+              className="w-6 h-6 rounded-full object-cover"
+            />
+            <span className="font-display text-sm font-bold uppercase tracking-widest">
+              KPL
+            </span>
+          </div>
 
-            {/* Home Team */}
-            <div className="w-2" style={{ backgroundColor: homeColor }} />
-            <div className="flex items-center gap-3 px-4 bg-[#0F172A]">
-              <TeamBadge team={match.homeTeam} size="sm" />
-              <span className="font-display text-2xl font-extrabold uppercase tracking-wide text-white">
-                {match.homeTeam?.shortName || 'HOM'}
-              </span>
-            </div>
+          {/* Home Team */}
+          <div className="w-1.5" style={{ backgroundColor: homeColor }} />
+          <div className="flex items-center gap-2.5 px-3.5">
+            <TeamBadge team={match.homeTeam} size="sm" />
+            <span className="font-display text-xl font-bold uppercase tracking-wide text-slate-900">
+              {match.homeTeam?.shortName || 'HOM'}
+            </span>
+          </div>
 
-            {/* Score Box */}
-            <div className="bg-white text-slate-950 px-5 flex items-center gap-2.5 font-mono text-3xl font-extrabold tabular-nums">
-              <span>{match.homeScore}</span>
-              <span className="text-slate-400 text-2xl">-</span>
-              <span>{match.awayScore}</span>
-            </div>
+          {/* Score */}
+          <div className="bg-slate-950 text-white px-4 flex items-center gap-2 font-mono text-2xl font-bold tabular-nums">
+            <span>{match.homeScore}</span>
+            <span className="text-slate-500 text-lg">-</span>
+            <span>{match.awayScore}</span>
+          </div>
 
-            {/* Away Team */}
-            <div className="flex items-center gap-3 px-4 bg-[#0F172A]">
-              <span className="font-display text-2xl font-extrabold uppercase tracking-wide text-white">
-                {match.awayTeam?.shortName || 'AWY'}
-              </span>
-              <TeamBadge team={match.awayTeam} size="sm" />
-            </div>
-            <div className="w-2" style={{ backgroundColor: awayColor }} />
+          {/* Away Team */}
+          <div className="flex items-center gap-2.5 px-3.5">
+            <span className="font-display text-xl font-bold uppercase tracking-wide text-slate-900">
+              {match.awayTeam?.shortName || 'AWY'}
+            </span>
+            <TeamBadge team={match.awayTeam} size="sm" />
+          </div>
+          <div className="w-1.5" style={{ backgroundColor: awayColor }} />
 
-            {/* High-Contrast Clock Block */}
-            <div className="bg-amber-400 text-slate-950 px-4 flex items-center gap-2.5 font-mono">
-              {match.timerRunning && (
-                <span className="w-2.5 h-2.5 rounded-full bg-rose-600 animate-pulse" />
-              )}
-              <span className="px-1.5 py-0.5 rounded bg-slate-950 text-white text-xs font-extrabold">
-                {halfLabel}
-              </span>
-              <span className="text-xl font-extrabold tabular-nums">
-                {match.status === 'Full Time'
-                  ? 'FT'
-                  : match.status === 'Half Time'
-                  ? 'HT'
-                  : liveTime.formattedClock}
-              </span>
-            </div>
+          {/* Match Clock */}
+          <div className="bg-slate-100 text-slate-900 px-3.5 flex items-center gap-2 font-mono border-l border-slate-200">
+            {match.timerRunning && (
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            )}
+            <span className="text-xs font-bold uppercase text-slate-500">
+              {halfLabel}
+            </span>
+            <span className="text-base font-bold tabular-nums text-slate-900">
+              {match.status === 'Full Time'
+                ? 'FT'
+                : match.status === 'Half Time'
+                ? 'HT'
+                : liveTime.formattedClock}
+            </span>
           </div>
         </div>
 
-        {/* Top-Right Channel Bug */}
-        <div className="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-[#0F172A]/95 border-2 border-white/20 text-white drop-shadow-[0_10px_25px_rgba(0,0,0,0.55)]">
+        {/* Top-Right Minimal Broadcast Bug */}
+        <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-lg bg-slate-950/80 text-white shadow-[0_6px_18px_rgba(0,0,0,0.3)] border border-white/10">
           <img
             src="/kasc-logo.jpg"
             alt="KASC"
-            className="w-9 h-9 rounded-full object-cover border border-white/30"
+            className="w-6 h-6 rounded-full object-cover"
           />
-          <div className="leading-tight">
-            <p className="font-display text-lg font-extrabold uppercase tracking-wider text-amber-400">
-              KASC KALARANDI
-            </p>
-            <p className="text-[11px] font-bold uppercase tracking-widest text-slate-200">
-              Season 04 • Live
-            </p>
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider">
+            <span className="text-white">KASC Kalarandi</span>
+            <span className="text-white/40">•</span>
+            <span className="text-emerald-400">Live</span>
           </div>
         </div>
       </div>
