@@ -312,7 +312,7 @@ router.post('/:id/live-action', authorize('super_admin', 'admin', 'match_officia
     const match = await Match.findById(req.params.id);
     if (!match) return res.status(404).json({ message: 'Match not found' });
 
-    const { action, minute, homeScore, awayScore, matchDuration } = req.body;
+    const { action, minute, homeScore, awayScore, matchDuration, streamUrl, showStream } = req.body;
     const duration = match.matchDuration || 16;
     const halfDuration = Math.floor(duration / 2);
 
@@ -376,6 +376,10 @@ router.post('/:id/live-action', authorize('super_admin', 'admin', 'match_officia
         if (matchDuration !== undefined && Number(matchDuration) >= 2) {
           match.matchDuration = Number(matchDuration);
         }
+        break;
+      case 'set_stream':
+        if (streamUrl !== undefined) match.streamUrl = String(streamUrl).trim();
+        if (showStream !== undefined) match.showStream = Boolean(showStream);
         break;
       case 'update_score':
         if (homeScore !== undefined) match.homeScore = Math.max(0, Number(homeScore));

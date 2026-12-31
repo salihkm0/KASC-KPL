@@ -46,6 +46,8 @@ const matchSchema = new mongoose.Schema(
     },
     timerRunning: { type: Boolean, default: false },
     timerStartedAt: { type: Date, default: null },
+    streamUrl: { type: String, default: '' },
+    showStream: { type: Boolean, default: false },
     isResultPublished: { type: Boolean, default: false, index: true },
     matchReport: { type: String, default: '' },
     manOfTheMatch: { type: mongoose.Schema.Types.ObjectId, ref: 'Player', default: null },

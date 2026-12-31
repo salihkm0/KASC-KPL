@@ -10,9 +10,11 @@ import {
   Users,
   Info,
   ArrowLeft,
+  Video,
 } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 import { getSocket } from '../../lib/socket';
+import { getEmbedStreamUrl } from '../../lib/stream';
 import { Match, MatchEvent, Player } from '../../types';
 import { TeamBadge } from '../../components/common/TeamBadge';
 import { ShareButtons } from '../../components/common/ShareButtons';
@@ -122,6 +124,39 @@ export const LiveMatchPage: React.FC = () => {
       >
         <ArrowLeft className="w-4 h-4" /> Back
       </button>
+
+      {/* Live Stream Video Player (Only visible when Admin enables showStream) */}
+      {match.showStream && match.streamUrl && (() => {
+        const embed = getEmbedStreamUrl(match.streamUrl);
+        if (!embed) return null;
+        return (
+          <div className="rounded-2xl bg-slate-950 border border-slate-200 overflow-hidden shadow-sm">
+            <div className="flex items-center justify-between px-4 py-2.5 bg-slate-900 text-white text-xs">
+              <span className="inline-flex items-center gap-2 font-bold uppercase tracking-wider">
+                <Video className="w-4 h-4 text-rose-500" />
+                Live Match Stream
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-rose-600 text-[10px] font-bold uppercase">
+                Live
+              </span>
+            </div>
+            <div className="aspect-video w-full bg-black">
+              {embed.type === 'video' ? (
+                <video src={embed.src} controls autoPlay playsInline className="w-full h-full" />
+              ) : (
+                <iframe
+                  src={embed.src}
+                  title="KPL Live Stream"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  className="w-full h-full border-0"
+                />
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Scoreboard Card */}
       <div
         className={`rounded-2xl bg-white border p-5 sm:p-8 space-y-6 ${

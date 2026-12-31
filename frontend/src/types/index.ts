@@ -95,6 +95,8 @@ export interface Match {
   half?: 'Not Started' | '1st Half' | 'Half Time' | '2nd Half' | 'Full Time';
   timerRunning: boolean;
   timerStartedAt?: string | null;
+  streamUrl?: string;
+  showStream?: boolean;
   isResultPublished: boolean;
   matchReport?: string;
   manOfTheMatch?: Player | null;

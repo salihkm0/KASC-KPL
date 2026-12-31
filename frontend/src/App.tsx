@@ -22,6 +22,7 @@ import { AboutPage } from './pages/public/AboutPage';
 import { ContactPage } from './pages/public/ContactPage';
 import { RegisterPage } from './pages/public/RegisterPage';
 import { NotFoundPage } from './pages/public/NotFoundPage';
+import { ObsOverlayPage } from './pages/public/ObsOverlayPage';
 
 // Lazy-loaded Admin Pages (keeps public bundle fast)
 const AdminLoginPage = lazy(() => import('./pages/admin/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage })));
@@ -84,6 +85,9 @@ export function App() {
               <Route path="/register" element={<RegisterPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
+
+            {/* OBS Transparent Broadcast Overlay */}
+            <Route path="/overlay/:id" element={<ObsOverlayPage />} />
 
             {/* Admin Auth */}
             <Route path="/admin/login" element={<AdminLoginPage />} />
