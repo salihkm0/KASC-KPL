@@ -88,7 +88,7 @@ export const HomePage: React.FC = () => {
               </h1>
 
               <p className="text-slate-600 text-xs sm:text-sm max-w-xl">
-                Jan 5 • 6 PM – 11 PM • {settings?.defaultVenue || 'FIFO Turf, Veettukad'}
+                Jan 6 • 6 PM – 11 PM • {settings?.defaultVenue || 'FIFO Turf, Veettukad'}
               </p>
 
               <div className="grid grid-cols-3 gap-2 max-w-sm pt-1">
