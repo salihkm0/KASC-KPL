@@ -1,0 +1,175 @@
+import express from 'express';
+import Player from '../models/Player.js';
+import Team from '../models/Team.js';
+import PlayerStatistics from '../models/PlayerStatistics.js';
+import { protect, authorize } from '../middleware/auth.js';
+import { upload, saveUploadedImage } from '../middleware/upload.js';
+import { logAudit } from '../services/auditService.js';
+import { recalculatePlayerStats } from '../services/statsService.js';
+
+const router = express.Router();
+
+const slugify = (text) =>
+  `${text
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '')}-${Math.floor(1000 + Math.random() * 9000)}`;
+
+const computeAge = (dob) => {
+  if (!dob) return undefined;
+  const diff = Date.now() - new Date(dob).getTime();
+  return Math.floor(diff / (1000 * 60 * 60 * 24 * 365.25));
+};
+
+router.use(protect);
+
+router.get('/', async (req, res, next) => {
+  try {
+    const { team, search } = req.query;
+    const filter = {};
+    if (team) filter.team = team;
+    if (search) filter.fullName = { $regex: search, $options: 'i' };
+
+    const [players, stats] = await Promise.all([
+      Player.find(filter)
+        .select('+phone +address')
+        .populate('team', 'name shortName')
+        .sort({ fullName: 1 })
+        .lean(),
+      PlayerStatistics.find().lean(),
+    ]);
+
+    const statMap = new Map(stats.map((s) => [String(s.player), s]));
+    res.json(
+      players.map((p) => ({
+        ...p,
+        stats: statMap.get(String(p._id)) || {
+          appearances: 0,
+          goals: 0,
+          assists: 0,
+          yellowCards: 0,
+          redCards: 0,
+          cleanSheets: 0,
+        },
+      }))
+    );
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/', authorize('super_admin', 'admin'), upload.single('photo'), async (req, res, next) => {
+  try {
+    const { fullName, dateOfBirth, phone, team, jerseyNumber, position, address, isCaptain, isViceCaptain } = req.body;
+
+    // Prevent duplicate player registration (same phone or same name in team)
+    if (phone) {
+      const existingPhone = await Player.findOne({ phone: phone.trim() }).select('+phone');
+      if (existingPhone) {
+        return res.status(409).json({ message: 'A player with this phone number is already registered' });
+      }
+    }
+    const existingNameInTeam = await Player.findOne({
+      team,
+      fullName: { $regex: `^${fullName.trim()}$`, $options: 'i' },
+    });
+    if (existingNameInTeam) {
+      return res.status(409).json({ message: 'A player with this name is already registered in this team' });
+    }
+
+    const photoUrl = req.file ? await saveUploadedImage(req.file, 'kpl-players') : req.body.photo || '';
+    const captainBool = isCaptain === 'true' || isCaptain === true;
+    const viceBool = isViceCaptain === 'true' || isViceCaptain === true;
+
+    const player = await Player.create({
+      fullName,
+      slug: slugify(fullName),
+      dateOfBirth: dateOfBirth || undefined,
+      age: dateOfBirth ? computeAge(dateOfBirth) : req.body.age ? Number(req.body.age) : undefined,
+      phone,
+      address,
+      photo: photoUrl,
+      team,
+      jerseyNumber: Number(jerseyNumber),
+      position,
+      isCaptain: captainBool,
+      isViceCaptain: viceBool,
+    });
+
+    if (captainBool) {
+      await Player.updateMany({ team, _id: { $ne: player._id } }, { isCaptain: false });
+      await Team.findByIdAndUpdate(team, { captain: player._id });
+    }
+
+    await recalculatePlayerStats();
+    await logAudit(req, {
+      action: 'CREATE_PLAYER',
+      entity: 'Player',
+      entityId: player._id,
+      details: `Registered player ${player.fullName} (#${player.jerseyNumber})`,
+    });
+
+    res.status(201).json(player);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/:id', authorize('super_admin', 'admin'), upload.single('photo'), async (req, res, next) => {
+  try {
+    const updates = { ...req.body };
+    if (req.file) {
+      updates.photo = await saveUploadedImage(req.file, 'kpl-players');
+    }
+    if (updates.dateOfBirth) {
+      updates.age = computeAge(updates.dateOfBirth);
+    }
+    if (updates.jerseyNumber) updates.jerseyNumber = Number(updates.jerseyNumber);
+    if (updates.isCaptain !== undefined) {
+      updates.isCaptain = updates.isCaptain === 'true' || updates.isCaptain === true;
+    }
+    if (updates.isViceCaptain !== undefined) {
+      updates.isViceCaptain = updates.isViceCaptain === 'true' || updates.isViceCaptain === true;
+    }
+
+    const player = await Player.findByIdAndUpdate(req.params.id, updates, { new: true, runValidators: true });
+    if (!player) return res.status(404).json({ message: 'Player not found' });
+
+    if (player.isCaptain) {
+      await Player.updateMany({ team: player.team, _id: { $ne: player._id } }, { isCaptain: false });
+      await Team.findByIdAndUpdate(player.team, { captain: player._id });
+    }
+
+    await recalculatePlayerStats();
+    await logAudit(req, {
+      action: 'UPDATE_PLAYER',
+      entity: 'Player',
+      entityId: player._id,
+      details: `Updated player ${player.fullName}`,
+    });
+
+    res.json(player);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/:id', authorize('super_admin', 'admin'), async (req, res, next) => {
+  try {
+    const player = await Player.findByIdAndDelete(req.params.id);
+    if (!player) return res.status(404).json({ message: 'Player not found' });
+    await PlayerStatistics.deleteOne({ player: player._id });
+    await logAudit(req, {
+      action: 'DELETE_PLAYER',
+      entity: 'Player',
+      entityId: player._id,
+      details: `Deleted player ${player.fullName}`,
+    });
+    res.json({ message: 'Player deleted' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+export default router;

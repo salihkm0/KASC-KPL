@@ -1,0 +1,305 @@
+import React, { useEffect, useState } from 'react';
+import { Plus, Pencil, Trash2, X } from 'lucide-react';
+import { apiFetch } from '../../lib/api';
+import { Player, Team } from '../../types';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog';
+
+export const AdminPlayersPage: React.FC = () => {
+  const [players, setPlayers] = useState<Player[]>([]);
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [search, setSearch] = useState('');
+  const [teamFilter, setTeamFilter] = useState('');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<Player | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [error, setError] = useState('');
+
+  const [form, setForm] = useState({
+    fullName: '',
+    team: '',
+    jerseyNumber: '10',
+    position: 'MID',
+    dateOfBirth: '',
+    phone: '',
+    address: '',
+    isCaptain: false,
+    isViceCaptain: false,
+  });
+
+  const load = () => {
+    const params = new URLSearchParams();
+    if (search) params.set('search', search);
+    if (teamFilter) params.set('team', teamFilter);
+    apiFetch<Player[]>(`/admin/players?${params}`).then(setPlayers).catch(() => {});
+  };
+
+  useEffect(() => {
+    apiFetch<Team[]>('/admin/teams').then(setTeams).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [search, teamFilter]);
+
+  const openCreate = () => {
+    setEditing(null);
+    setPhotoFile(null);
+    setError('');
+    setForm({
+      fullName: '',
+      team: teams[0]?._id || '',
+      jerseyNumber: '10',
+      position: 'MID',
+      dateOfBirth: '',
+      phone: '',
+      address: '',
+      isCaptain: false,
+      isViceCaptain: false,
+    });
+    setModalOpen(true);
+  };
+
+  const openEdit = (p: Player) => {
+    setEditing(p);
+    setPhotoFile(null);
+    setError('');
+    setForm({
+      fullName: p.fullName,
+      team: p.team?._id || '',
+      jerseyNumber: String(p.jerseyNumber),
+      position: p.position,
+      dateOfBirth: p.dateOfBirth ? p.dateOfBirth.split('T')[0] : '',
+      phone: p.phone || '',
+      address: p.address || '',
+      isCaptain: p.isCaptain,
+      isViceCaptain: p.isViceCaptain,
+    });
+    setModalOpen(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    try {
+      const fd = new FormData();
+      Object.entries(form).forEach(([k, v]) => fd.append(k, String(v)));
+      if (photoFile) fd.append('photo', photoFile);
+
+      if (editing) {
+        await apiFetch(`/admin/players/${editing._id}`, { method: 'PUT', body: fd });
+      } else {
+        await apiFetch('/admin/players', { method: 'POST', body: fd });
+      }
+      setModalOpen(false);
+      load();
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteId) return;
+    await apiFetch(`/admin/players/${deleteId}`, { method: 'DELETE' });
+    setDeleteId(null);
+    load();
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">Roster</p>
+          <h1 className="font-display text-3xl font-extrabold uppercase text-slate-900">Player Management</h1>
+        </div>
+        <button
+          onClick={openCreate}
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs uppercase tracking-wider"
+        >
+          <Plus className="w-4 h-4" /> Add Player
+        </button>
+      </div>
+
+      <div className="grid sm:grid-cols-2 gap-3">
+        <input
+          placeholder="Search player..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="px-3.5 py-2 rounded-lg bg-white border border-slate-300 text-sm text-slate-900"
+        />
+        <select
+          value={teamFilter}
+          onChange={(e) => setTeamFilter(e.target.value)}
+          className="px-3.5 py-2 rounded-lg bg-white border border-slate-300 text-sm text-slate-900"
+        >
+          <option value="">All Teams</option>
+          {teams.map((t) => (
+            <option key={t._id} value={t._id}>{t.name}</option>
+          ))}
+        </select>
+      </div>
+
+      <div className="rounded-xl bg-white border border-slate-200 overflow-x-auto">
+        <table className="w-full text-sm text-left min-w-[540px]">
+          <thead>
+            <tr className="border-b border-slate-200 text-[11px] uppercase text-slate-500 bg-slate-50">
+              <th className="py-3 px-4">Player</th>
+              <th className="py-3 px-4">Team</th>
+              <th className="py-3 px-4">Pos</th>
+              <th className="py-3 px-4 text-center">G / A</th>
+              <th className="py-3 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {players.map((p) => (
+              <tr key={p._id} className="hover:bg-slate-50">
+                <td className="py-3 px-4">
+                  <span className="font-mono text-emerald-700 font-bold mr-2">#{p.jerseyNumber}</span>
+                  <span className="font-semibold text-slate-900">{p.fullName}</span>
+                  {p.isCaptain && (
+                    <span className="ml-2 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">C</span>
+                  )}
+                </td>
+                <td className="py-3 px-4 text-slate-600">{p.team?.name || '-'}</td>
+                <td className="py-3 px-4 text-slate-600">{p.position}</td>
+                <td className="py-3 px-4 text-center font-mono text-slate-700">
+                  {p.stats?.goals ?? 0} / {p.stats?.assists ?? 0}
+                </td>
+                <td className="py-3 px-4 text-right space-x-1.5">
+                  <button onClick={() => openEdit(p)} className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">
+                    <Pencil className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => setDeleteId(p._id)}
+                    className="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 overflow-y-auto">
+          <div className="w-full max-w-lg rounded-2xl bg-white border border-slate-200 p-6 space-y-4 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-2xl font-bold uppercase text-slate-900">
+                {editing ? 'Edit Player' : 'Add Player'}
+              </h2>
+              <button onClick={() => setModalOpen(false)} className="text-slate-400 hover:text-slate-700">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            {error && <p className="text-xs text-rose-600">{error}</p>}
+            <form onSubmit={handleSubmit} className="space-y-3.5">
+              <div>
+                <label className="text-xs text-slate-600 font-medium block mb-1">Full Name *</label>
+                <input
+                  required
+                  value={form.fullName}
+                  onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-sm text-slate-900"
+                />
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div className="col-span-2">
+                  <label className="text-xs text-slate-600 font-medium block mb-1">Team *</label>
+                  <select
+                    required
+                    value={form.team}
+                    onChange={(e) => setForm({ ...form, team: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-sm text-slate-900"
+                  >
+                    {teams.map((t) => (
+                      <option key={t._id} value={t._id}>{t.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs text-slate-600 font-medium block mb-1">Jersey # *</label>
+                  <input
+                    type="number"
+                    required
+                    min={1}
+                    max={99}
+                    value={form.jerseyNumber}
+                    onChange={(e) => setForm({ ...form, jerseyNumber: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-sm text-slate-900"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs text-slate-600 font-medium block mb-1">Position *</label>
+                  <select
+                    value={form.position}
+                    onChange={(e) => setForm({ ...form, position: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-sm text-slate-900"
+                  >
+                    <option value="GK">GK</option>
+                    <option value="DEF">DEF</option>
+                    <option value="MID">MID</option>
+                    <option value="FWD">FWD</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs text-slate-600 font-medium block mb-1">Phone (Private)</label>
+                  <input
+                    value={form.phone}
+                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-sm text-slate-900"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="text-xs text-slate-600 font-medium block mb-1">Player Photo</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setPhotoFile(e.target.files?.[0] || null)}
+                  className="text-xs text-slate-600"
+                />
+              </div>
+              <div className="flex gap-6 text-xs text-slate-700">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={form.isCaptain}
+                    onChange={(e) => setForm({ ...form, isCaptain: e.target.checked })}
+                  />
+                  Team Captain
+                </label>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={form.isViceCaptain}
+                    onChange={(e) => setForm({ ...form, isViceCaptain: e.target.checked })}
+                  />
+                  Vice-Captain
+                </label>
+              </div>
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs uppercase tracking-wider"
+              >
+                {editing ? 'Update Player' : 'Add Player'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={!!deleteId}
+        title="Delete Player"
+        message="Are you sure you want to remove this player from the league?"
+        confirmLabel="Delete"
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
+  );
+};

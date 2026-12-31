@@ -1,0 +1,71 @@
+import mongoose from 'mongoose';
+
+const matchSchema = new mongoose.Schema(
+  {
+    matchNumber: { type: Number, required: true, unique: true },
+    stage: {
+      type: String,
+      enum: ['League', 'Semi-Final', 'Final'],
+      default: 'League',
+      index: true,
+    },
+    stageSlot: {
+      type: String,
+      enum: ['SF1', 'SF2', 'FINAL', null],
+      default: null,
+    },
+    round: { type: String, required: true, default: 'Round 1' },
+    matchday: { type: Number, default: 1, min: 1 },
+    homeTeam: { type: mongoose.Schema.Types.ObjectId, ref: 'Team', default: null },
+    awayTeam: { type: mongoose.Schema.Types.ObjectId, ref: 'Team', default: null },
+    homePlaceholder: { type: String, default: '' },
+    awayPlaceholder: { type: String, default: '' },
+    byeTeam: { type: mongoose.Schema.Types.ObjectId, ref: 'Team', default: null },
+    matchDate: { type: Date, required: true, index: true },
+    kickOffTime: { type: String, required: true, default: '16:00' },
+    venue: { type: String, required: true, default: 'Kalarandi Municipal Stadium' },
+    status: {
+      type: String,
+      enum: ['Upcoming', 'Live', 'Half Time', 'Full Time', 'Postponed', 'Cancelled'],
+      default: 'Upcoming',
+      index: true,
+    },
+    homeScore: { type: Number, default: 0, min: 0 },
+    awayScore: { type: Number, default: 0, min: 0 },
+    decidedByPenalties: { type: Boolean, default: false },
+    homePenalties: { type: Number, default: 0, min: 0 },
+    awayPenalties: { type: Number, default: 0, min: 0 },
+    winner: { type: mongoose.Schema.Types.ObjectId, ref: 'Team', default: null },
+    currentMinute: { type: Number, default: 0, min: 0 },
+    elapsedSeconds: { type: Number, default: 0, min: 0 },
+    matchDuration: { type: Number, default: 16, min: 2, max: 180 },
+    half: {
+      type: String,
+      enum: ['Not Started', '1st Half', 'Half Time', '2nd Half', 'Full Time'],
+      default: 'Not Started',
+    },
+    timerRunning: { type: Boolean, default: false },
+    timerStartedAt: { type: Date, default: null },
+    isResultPublished: { type: Boolean, default: false, index: true },
+    matchReport: { type: String, default: '' },
+    manOfTheMatch: { type: mongoose.Schema.Types.ObjectId, ref: 'Player', default: null },
+    attendance: { type: Number, default: 0 },
+    homeLineup: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Player' }],
+    awayLineup: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Player' }],
+    stats: {
+      homePossession: { type: Number, default: 50 },
+      awayPossession: { type: Number, default: 50 },
+      homeShots: { type: Number, default: 0 },
+      awayShots: { type: Number, default: 0 },
+      homeShotsOnTarget: { type: Number, default: 0 },
+      awayShotsOnTarget: { type: Number, default: 0 },
+      homeCorners: { type: Number, default: 0 },
+      awayCorners: { type: Number, default: 0 },
+      homeFouls: { type: Number, default: 0 },
+      awayFouls: { type: Number, default: 0 },
+    },
+  },
+  { timestamps: true }
+);
+
+export default mongoose.model('Match', matchSchema);
