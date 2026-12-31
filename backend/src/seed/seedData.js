@@ -136,8 +136,8 @@ const seed = async () => {
   // 1. Admin Users
   const adminUser = await User.create({
     name: 'KPL Tournament Director',
-    email: 'admin@kpl.org',
-    password: 'KplAdmin@2027',
+    email: 'kpl@sample.com',
+    password: 'Kpl123',
     role: 'super_admin',
   });
 
@@ -487,8 +487,6 @@ const seed = async () => {
   await recalculatePlayerStats();
 
   console.log('KPL Seed completed successfully!');
-  console.log('Admin Login: admin@kpl.org / KplAdmin@2027');
-  console.log('Official Login: official@kpl.org / KplOfficial@2027');
   await mongoose.disconnect();
   process.exit(0);
 };
