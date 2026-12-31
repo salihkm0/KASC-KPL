@@ -58,6 +58,15 @@ router.put(
         await settings.save();
       }
 
+      // Sync updated matchDuration to all Upcoming matches
+      if (updates.matchDuration !== undefined && Number(updates.matchDuration) >= 2) {
+        await Match.updateMany(
+          { status: 'Upcoming' },
+          { $set: { matchDuration: Number(updates.matchDuration) } }
+        );
+      }
+      clearPublicCache();
+
       await recalculateStandings();
       await logAudit(req, {
         action: 'UPDATE_SETTINGS',
