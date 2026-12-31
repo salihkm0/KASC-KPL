@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { User, X } from 'lucide-react';
 import { Match, MatchEvent } from '../../types';
@@ -10,6 +10,84 @@ interface GoalPopupData {
   match: Match;
   event: MatchEvent;
 }
+
+const CONFETTI_COLORS = ['#FACC15', '#EF4444', '#14B8A6', '#F97316', '#38BDF8', '#10B981', '#EC4899'];
+
+const ConfettiCanvas: React.FC = () => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const particles = Array.from({ length: 130 }, (_, i) => {
+      const fromTop = i < 80;
+      return {
+        x: fromTop ? Math.random() * canvas.width : canvas.width / 2 + (Math.random() - 0.5) * 160,
+        y: fromTop ? -Math.random() * canvas.height * 0.6 : canvas.height * 0.55,
+        vx: fromTop ? (Math.random() - 0.5) * 3 : (Math.random() - 0.5) * 16,
+        vy: fromTop ? 2.5 + Math.random() * 4.5 : -(8 + Math.random() * 12),
+        size: 6 + Math.random() * 7,
+        color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+        rotation: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.22,
+        shape: i % 3 === 0 ? 'circle' : i % 3 === 1 ? 'ribbon' : 'rect',
+        wobble: Math.random() * 10,
+      };
+    });
+
+    let frameId: number;
+    const render = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const p of particles) {
+        p.x += p.vx + Math.sin(p.wobble) * 0.8;
+        p.y += p.vy;
+        p.vy += 0.14; // gravity
+        p.vx *= 0.99;
+        p.rotation += p.vRot;
+        p.wobble += 0.08;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rotation);
+        ctx.fillStyle = p.color;
+
+        if (p.shape === 'circle') {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.shape === 'ribbon') {
+          ctx.beginPath();
+          ctx.moveTo(-p.size, -p.size * 0.3);
+          ctx.quadraticCurveTo(0, p.size * 0.5, p.size, -p.size * 0.3);
+          ctx.lineTo(p.size, p.size * 0.25);
+          ctx.quadraticCurveTo(0, p.size * 0.9, -p.size, p.size * 0.25);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          ctx.fillRect(-p.size * 0.5, -p.size * 0.3, p.size, p.size * 0.6);
+        }
+        ctx.restore();
+      }
+      frameId = requestAnimationFrame(render);
+    };
+
+    frameId = requestAnimationFrame(render);
+    return () => cancelAnimationFrame(frameId);
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="pointer-events-none fixed inset-0 z-[101]"
+    />
+  );
+};
 
 export const GoalCelebrationListener: React.FC = () => {
   const [goalData, setGoalData] = useState<GoalPopupData | null>(null);
@@ -43,21 +121,23 @@ export const GoalCelebrationListener: React.FC = () => {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/65 backdrop-blur-xs p-4"
           onClick={() => setGoalData(null)}
         >
+          <ConfettiCanvas />
+
           <motion.div
             initial={{ scale: 0.45, y: 30, opacity: 0 }}
             animate={{ scale: 1, y: 0, opacity: 1 }}
             exit={{ scale: 0.85, y: -20, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 340, damping: 20 }}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-sm rounded-3xl bg-white border border-slate-200 shadow-2xl overflow-hidden text-center"
+            className="relative z-[102] w-full max-w-sm rounded-3xl bg-white border border-slate-200 shadow-2xl overflow-hidden text-center"
           >
             {/* Top Emerald Header */}
             <div className="bg-emerald-600 text-white px-5 py-3 flex items-center justify-between">
               <span className="font-display text-xl font-extrabold uppercase tracking-wider">
-                ⚽ {goalData.event.type === 'penalty_goal' ? 'Penalty Goal!' : 'Goal!'}
+                🎉 {goalData.event.type === 'penalty_goal' ? 'Penalty Goal!' : 'Goal!'}
               </span>
               <div className="flex items-center gap-2">
                 <span className="font-mono text-sm font-bold bg-white/20 px-2.5 py-0.5 rounded-full">
