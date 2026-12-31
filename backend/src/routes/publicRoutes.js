@@ -11,8 +11,10 @@ import Sponsor from '../models/Sponsor.js';
 import Notification from '../models/Notification.js';
 import { getStandingsTable } from '../services/standingsService.js';
 import { getTournamentOverview } from '../services/tournamentService.js';
+import { getCached } from '../services/cacheService.js';
 
 const router = express.Router();
+const CACHE_TTL = 20_000; // 20s in-memory cache, invalidated on admin writes
 
 // Public safe player projection (never expose phone or address)
 const PUBLIC_PLAYER_SELECT = '-phone -address';
@@ -20,89 +22,68 @@ const PUBLIC_PLAYER_SELECT = '-phone -address';
 // Home Page Aggregated Endpoint
 router.get('/home', async (_req, res, next) => {
   try {
-    const [
-      settings,
-      liveMatches,
-      upcomingMatches,
-      latestResults,
-      standings,
-      teams,
-      topScorers,
-      topAssists,
-      latestNews,
-      sponsors,
-      notifications,
-      tournament,
-    ] = await Promise.all([
-      TournamentSettings.findOne().lean(),
-      Match.find({ status: { $in: ['Live', 'Half Time'] } })
-        .populate('homeTeam awayTeam winner', 'name shortName slug logo primaryColor')
-        .sort({ matchDate: 1 })
-        .lean(),
-      Match.find({ status: 'Upcoming' })
-        .populate('homeTeam awayTeam byeTeam', 'name shortName slug logo primaryColor')
-        .sort({ matchDate: 1, kickOffTime: 1, matchNumber: 1 })
-        .limit(6)
-        .lean(),
-      Match.find({ status: 'Full Time', isResultPublished: true })
-        .populate('homeTeam awayTeam winner', 'name shortName slug logo primaryColor')
-        .sort({ matchDate: -1, matchNumber: -1 })
-        .limit(6)
-        .lean(),
-      getStandingsTable(),
-      Team.find({ isActive: true })
-        .populate('captain', 'fullName jerseyNumber')
-        .sort({ name: 1 })
-        .lean(),
-      PlayerStatistics.find({ goals: { $gt: 0 } })
-        .populate('player', 'fullName slug photo position jerseyNumber')
-        .populate('team', 'name shortName logo')
-        .sort({ goals: -1, appearances: 1 })
-        .limit(5)
-        .lean(),
-      PlayerStatistics.find({ assists: { $gt: 0 } })
-        .populate('player', 'fullName slug photo position jerseyNumber')
-        .populate('team', 'name shortName logo')
-        .sort({ assists: -1, appearances: 1 })
-        .limit(5)
-        .lean(),
-      News.find({ status: 'published' }).sort({ publishedAt: -1 }).limit(4).lean(),
-      Sponsor.find({ isActive: true }).sort({ displayOrder: 1 }).lean(),
-      Notification.find({ isActive: true }).sort({ createdAt: -1 }).limit(5).lean(),
-      getTournamentOverview(),
-    ]);
+    const payload = await getCached('public:home', CACHE_TTL, async () => {
+      const [
+        settings,
+        liveMatches,
+        upcomingMatches,
+        latestResults,
+        standings,
+        teams,
+        tournament,
+        allPlayers,
+      ] = await Promise.all([
+        TournamentSettings.findOne().lean(),
+        Match.find({ status: { $in: ['Live', 'Half Time'] } })
+          .populate('homeTeam awayTeam winner', 'name shortName slug logo primaryColor')
+          .sort({ matchDate: 1 })
+          .lean(),
+        Match.find({ status: 'Upcoming' })
+          .populate('homeTeam awayTeam byeTeam', 'name shortName slug logo primaryColor')
+          .sort({ matchDate: 1, kickOffTime: 1, matchNumber: 1 })
+          .limit(4)
+          .lean(),
+        Match.find({ status: 'Full Time', isResultPublished: true })
+          .populate('homeTeam awayTeam winner', 'name shortName slug logo primaryColor')
+          .sort({ matchDate: -1, matchNumber: -1 })
+          .limit(4)
+          .lean(),
+        getStandingsTable(),
+        Team.find({ isActive: true })
+          .populate('captain', 'fullName jerseyNumber')
+          .sort({ name: 1 })
+          .lean(),
+        getTournamentOverview(),
+        Player.find({ isActive: true })
+          .select(PUBLIC_PLAYER_SELECT)
+          .sort({ jerseyNumber: 1 })
+          .lean(),
+      ]);
 
-    const allPlayers = await Player.find({ isActive: true })
-      .select(PUBLIC_PLAYER_SELECT)
-      .sort({ jerseyNumber: 1 })
-      .lean();
+      const playersByTeam = new Map();
+      for (const p of allPlayers) {
+        const tid = String(p.team);
+        if (!playersByTeam.has(tid)) playersByTeam.set(tid, []);
+        playersByTeam.get(tid).push(p);
+      }
 
-    const playersByTeam = new Map();
-    for (const p of allPlayers) {
-      const tid = String(p.team);
-      if (!playersByTeam.has(tid)) playersByTeam.set(tid, []);
-      playersByTeam.get(tid).push(p);
-    }
+      const enrichedTeams = teams.map((t) => ({
+        ...t,
+        players: playersByTeam.get(String(t._id)) || [],
+      }));
 
-    const enrichedTeams = teams.map((t) => ({
-      ...t,
-      players: playersByTeam.get(String(t._id)) || [],
-    }));
-
-    res.json({
-      settings,
-      liveMatches,
-      upcomingMatches,
-      latestResults,
-      standings,
-      teams: enrichedTeams,
-      topScorers,
-      topAssists,
-      latestNews,
-      sponsors,
-      notifications,
-      tournament,
+      return {
+        settings,
+        liveMatches,
+        upcomingMatches,
+        latestResults,
+        standings,
+        teams: enrichedTeams,
+        tournament,
+      };
     });
+
+    res.json(payload);
   } catch (err) {
     next(err);
   }

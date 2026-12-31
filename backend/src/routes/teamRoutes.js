@@ -5,6 +5,7 @@ import { protect, authorize } from '../middleware/auth.js';
 import { upload, saveUploadedImage } from '../middleware/upload.js';
 import { logAudit } from '../services/auditService.js';
 import { recalculateStandings } from '../services/standingsService.js';
+import { clearPublicCache } from '../services/cacheService.js';
 
 const router = express.Router();
 
@@ -51,6 +52,7 @@ router.post('/', authorize('super_admin', 'admin'), upload.single('logo'), async
       isActive: isActive !== undefined ? isActive === 'true' || isActive === true : true,
     });
     await recalculateStandings();
+    clearPublicCache();
     await logAudit(req, {
       action: 'CREATE_TEAM',
       entity: 'Team',
@@ -79,6 +81,7 @@ router.put('/:id', authorize('super_admin', 'admin'), upload.single('logo'), asy
     if (!team) return res.status(404).json({ message: 'Team not found' });
 
     await recalculateStandings();
+    clearPublicCache();
     await logAudit(req, {
       action: 'UPDATE_TEAM',
       entity: 'Team',
@@ -96,6 +99,7 @@ router.delete('/:id', authorize('super_admin', 'admin'), async (req, res, next) 
     const team = await Team.findByIdAndDelete(req.params.id);
     if (!team) return res.status(404).json({ message: 'Team not found' });
     await recalculateStandings();
+    clearPublicCache();
     await logAudit(req, {
       action: 'DELETE_TEAM',
       entity: 'Team',

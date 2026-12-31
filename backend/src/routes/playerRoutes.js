@@ -6,6 +6,7 @@ import { protect, authorize } from '../middleware/auth.js';
 import { upload, saveUploadedImage } from '../middleware/upload.js';
 import { logAudit } from '../services/auditService.js';
 import { recalculatePlayerStats } from '../services/statsService.js';
+import { clearPublicCache } from '../services/cacheService.js';
 
 const router = express.Router();
 
@@ -103,6 +104,7 @@ router.post('/', authorize('super_admin', 'admin'), upload.single('photo'), asyn
     }
 
     await recalculatePlayerStats();
+    clearPublicCache();
     await logAudit(req, {
       action: 'CREATE_PLAYER',
       entity: 'Player',
@@ -142,6 +144,7 @@ router.put('/:id', authorize('super_admin', 'admin'), upload.single('photo'), as
     }
 
     await recalculatePlayerStats();
+    clearPublicCache();
     await logAudit(req, {
       action: 'UPDATE_PLAYER',
       entity: 'Player',

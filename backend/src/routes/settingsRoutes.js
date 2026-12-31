@@ -8,6 +8,7 @@ import { logAudit } from '../services/auditService.js';
 import { recalculateStandings } from '../services/standingsService.js';
 import { recalculatePlayerStats } from '../services/statsService.js';
 import { syncKnockoutBracket } from '../services/tournamentService.js';
+import { clearPublicCache } from '../services/cacheService.js';
 
 const router = express.Router();
 
@@ -107,6 +108,7 @@ router.post('/reset-tournament', authorize('super_admin', 'admin'), async (req, 
     await recalculateStandings();
     await recalculatePlayerStats();
     await syncKnockoutBracket();
+    clearPublicCache();
 
     const io = req.app.get('io');
     if (io) {

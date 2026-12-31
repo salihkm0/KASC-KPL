@@ -7,6 +7,7 @@ import { recalculatePlayerStats } from '../services/statsService.js';
 import { syncKnockoutBracket } from '../services/tournamentService.js';
 import { logAudit } from '../services/auditService.js';
 import { emitMatchUpdate } from '../socket/matchSocket.js';
+import { clearPublicCache } from '../services/cacheService.js';
 
 const router = express.Router();
 
@@ -32,6 +33,7 @@ const emitFullMatchPayload = async (req, matchId) => {
   if (match) {
     emitMatchUpdate(io, matchId, { match, events });
   }
+  clearPublicCache();
   return { match, events };
 };
 

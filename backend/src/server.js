@@ -62,8 +62,8 @@ app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use('/api', apiLimiter);
 
-// Static uploaded images
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+// Static uploaded images (cached 7 days)
+app.use('/uploads', express.static(path.join(__dirname, '../uploads'), { maxAge: '7d' }));
 
 // Health check
 app.get('/api/health', (_req, res) => {

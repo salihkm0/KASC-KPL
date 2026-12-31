@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { PublicLayout } from './components/layout/PublicLayout';
@@ -23,27 +23,27 @@ import { ContactPage } from './pages/public/ContactPage';
 import { RegisterPage } from './pages/public/RegisterPage';
 import { NotFoundPage } from './pages/public/NotFoundPage';
 
-// Admin Pages
-import { AdminLoginPage } from './pages/admin/AdminLoginPage';
-import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
-import { AdminTeamsPage } from './pages/admin/AdminTeamsPage';
-import { AdminPlayersPage } from './pages/admin/AdminPlayersPage';
-import { AdminMatchesPage } from './pages/admin/AdminMatchesPage';
-import { AdminLiveControlPage } from './pages/admin/AdminLiveControlPage';
-import { AdminResultsPage } from './pages/admin/AdminResultsPage';
-import { AdminStatisticsPage } from './pages/admin/AdminStatisticsPage';
-import { AdminNewsPage } from './pages/admin/AdminNewsPage';
-import { AdminSponsorsPage } from './pages/admin/AdminSponsorsPage';
-import { AdminRegistrationsPage } from './pages/admin/AdminRegistrationsPage';
-import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
-import { AdminUsersPage } from './pages/admin/AdminUsersPage';
-import { AdminAuditLogsPage } from './pages/admin/AdminAuditLogsPage';
+// Lazy-loaded Admin Pages (keeps public bundle fast)
+const AdminLoginPage = lazy(() => import('./pages/admin/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage })));
+const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })));
+const AdminTeamsPage = lazy(() => import('./pages/admin/AdminTeamsPage').then((m) => ({ default: m.AdminTeamsPage })));
+const AdminPlayersPage = lazy(() => import('./pages/admin/AdminPlayersPage').then((m) => ({ default: m.AdminPlayersPage })));
+const AdminMatchesPage = lazy(() => import('./pages/admin/AdminMatchesPage').then((m) => ({ default: m.AdminMatchesPage })));
+const AdminLiveControlPage = lazy(() => import('./pages/admin/AdminLiveControlPage').then((m) => ({ default: m.AdminLiveControlPage })));
+const AdminResultsPage = lazy(() => import('./pages/admin/AdminResultsPage').then((m) => ({ default: m.AdminResultsPage })));
+const AdminStatisticsPage = lazy(() => import('./pages/admin/AdminStatisticsPage').then((m) => ({ default: m.AdminStatisticsPage })));
+const AdminNewsPage = lazy(() => import('./pages/admin/AdminNewsPage').then((m) => ({ default: m.AdminNewsPage })));
+const AdminSponsorsPage = lazy(() => import('./pages/admin/AdminSponsorsPage').then((m) => ({ default: m.AdminSponsorsPage })));
+const AdminRegistrationsPage = lazy(() => import('./pages/admin/AdminRegistrationsPage').then((m) => ({ default: m.AdminRegistrationsPage })));
+const AdminSettingsPage = lazy(() => import('./pages/admin/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage })));
+const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage').then((m) => ({ default: m.AdminUsersPage })));
+const AdminAuditLogsPage = lazy(() => import('./pages/admin/AdminAuditLogsPage').then((m) => ({ default: m.AdminAuditLogsPage })));
 
 const ProtectedAdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, loading } = useAuth();
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#090B0E] flex items-center justify-center text-lime-400 font-display text-2xl uppercase">
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center text-emerald-700 font-display text-2xl uppercase">
         Loading KPL Admin...
       </div>
     );
@@ -52,59 +52,67 @@ const ProtectedAdminRoute: React.FC<{ children: React.ReactNode }> = ({ children
   return <>{children}</>;
 };
 
+const AdminFallback = () => (
+  <div className="min-h-[40vh] flex items-center justify-center text-sm text-slate-500">
+    Loading...
+  </div>
+);
+
 export function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <Routes>
-          {/* Public Routes */}
-          <Route element={<PublicLayout />}>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/teams" element={<TeamsPage />} />
-            <Route path="/teams/:slug" element={<TeamDetailPage />} />
-            <Route path="/players" element={<PlayersPage />} />
-            <Route path="/players/:slug" element={<PlayerDetailPage />} />
-            <Route path="/fixtures" element={<FixturesPage />} />
-            <Route path="/matches/:id" element={<LiveMatchPage />} />
-            <Route path="/results" element={<ResultsPage />} />
-            <Route path="/standings" element={<StandingsPage />} />
-            <Route path="/statistics" element={<StatisticsPage />} />
-            <Route path="/news" element={<NewsPage />} />
-            <Route path="/news/:slug" element={<NewsDetailPage />} />
-            <Route path="/sponsors" element={<SponsorsPage />} />
-            <Route path="/about" element={<AboutPage />} />
-            <Route path="/contact" element={<ContactPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Route>
+        <Suspense fallback={<AdminFallback />}>
+          <Routes>
+            {/* Public Routes */}
+            <Route element={<PublicLayout />}>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/teams" element={<TeamsPage />} />
+              <Route path="/teams/:slug" element={<TeamDetailPage />} />
+              <Route path="/players" element={<PlayersPage />} />
+              <Route path="/players/:slug" element={<PlayerDetailPage />} />
+              <Route path="/fixtures" element={<FixturesPage />} />
+              <Route path="/matches/:id" element={<LiveMatchPage />} />
+              <Route path="/results" element={<ResultsPage />} />
+              <Route path="/standings" element={<StandingsPage />} />
+              <Route path="/statistics" element={<StatisticsPage />} />
+              <Route path="/news" element={<NewsPage />} />
+              <Route path="/news/:slug" element={<NewsDetailPage />} />
+              <Route path="/sponsors" element={<SponsorsPage />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/contact" element={<ContactPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
 
-          {/* Admin Auth */}
-          <Route path="/admin/login" element={<AdminLoginPage />} />
+            {/* Admin Auth */}
+            <Route path="/admin/login" element={<AdminLoginPage />} />
 
-          {/* Protected Admin Dashboard */}
-          <Route
-            path="/admin"
-            element={
-              <ProtectedAdminRoute>
-                <AdminLayout />
-              </ProtectedAdminRoute>
-            }
-          >
-            <Route index element={<AdminDashboardPage />} />
-            <Route path="teams" element={<AdminTeamsPage />} />
-            <Route path="players" element={<AdminPlayersPage />} />
-            <Route path="matches" element={<AdminMatchesPage />} />
-            <Route path="live-control" element={<AdminLiveControlPage />} />
-            <Route path="results" element={<AdminResultsPage />} />
-            <Route path="statistics" element={<AdminStatisticsPage />} />
-            <Route path="news" element={<AdminNewsPage />} />
-            <Route path="sponsors" element={<AdminSponsorsPage />} />
-            <Route path="registrations" element={<AdminRegistrationsPage />} />
-            <Route path="settings" element={<AdminSettingsPage />} />
-            <Route path="users" element={<AdminUsersPage />} />
-            <Route path="audit-logs" element={<AdminAuditLogsPage />} />
-          </Route>
-        </Routes>
+            {/* Protected Admin Dashboard */}
+            <Route
+              path="/admin"
+              element={
+                <ProtectedAdminRoute>
+                  <AdminLayout />
+                </ProtectedAdminRoute>
+              }
+            >
+              <Route index element={<AdminDashboardPage />} />
+              <Route path="teams" element={<AdminTeamsPage />} />
+              <Route path="players" element={<AdminPlayersPage />} />
+              <Route path="matches" element={<AdminMatchesPage />} />
+              <Route path="live-control" element={<AdminLiveControlPage />} />
+              <Route path="results" element={<AdminResultsPage />} />
+              <Route path="statistics" element={<AdminStatisticsPage />} />
+              <Route path="news" element={<AdminNewsPage />} />
+              <Route path="sponsors" element={<AdminSponsorsPage />} />
+              <Route path="registrations" element={<AdminRegistrationsPage />} />
+              <Route path="settings" element={<AdminSettingsPage />} />
+              <Route path="users" element={<AdminUsersPage />} />
+              <Route path="audit-logs" element={<AdminAuditLogsPage />} />
+            </Route>
+          </Routes>
+        </Suspense>
       </BrowserRouter>
     </AuthProvider>
   );
