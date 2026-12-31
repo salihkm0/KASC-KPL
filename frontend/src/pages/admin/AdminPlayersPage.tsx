@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Pencil, Trash2, X, ArrowLeftRight } from 'lucide-react';
-import { apiFetch } from '../../lib/api';
+import { Plus, Pencil, Trash2, X, ArrowLeftRight, Camera, User } from 'lucide-react';
+import { apiFetch, getImageUrl } from '../../lib/api';
 import { Player, Team } from '../../types';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 
@@ -17,6 +17,7 @@ export const AdminPlayersPage: React.FC = () => {
   const [transferJersey, setTransferJersey] = useState('');
   const [transferError, setTransferError] = useState('');
   const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string>('');
   const [error, setError] = useState('');
 
   const [form, setForm] = useState({
@@ -27,6 +28,7 @@ export const AdminPlayersPage: React.FC = () => {
     dateOfBirth: '',
     phone: '',
     address: '',
+    photo: '',
     isCaptain: false,
     isViceCaptain: false,
   });
@@ -49,6 +51,7 @@ export const AdminPlayersPage: React.FC = () => {
   const openCreate = () => {
     setEditing(null);
     setPhotoFile(null);
+    setPhotoPreview('');
     setError('');
     setForm({
       fullName: '',
@@ -58,6 +61,7 @@ export const AdminPlayersPage: React.FC = () => {
       dateOfBirth: '',
       phone: '',
       address: '',
+      photo: '',
       isCaptain: false,
       isViceCaptain: false,
     });
@@ -67,6 +71,7 @@ export const AdminPlayersPage: React.FC = () => {
   const openEdit = (p: Player) => {
     setEditing(p);
     setPhotoFile(null);
+    setPhotoPreview(p.photo ? getImageUrl(p.photo) : '');
     setError('');
     setForm({
       fullName: p.fullName,
@@ -76,10 +81,18 @@ export const AdminPlayersPage: React.FC = () => {
       dateOfBirth: p.dateOfBirth ? p.dateOfBirth.split('T')[0] : '',
       phone: p.phone || '',
       address: p.address || '',
+      photo: p.photo || '',
       isCaptain: p.isCaptain,
       isViceCaptain: p.isViceCaptain,
     });
     setModalOpen(true);
+  };
+
+  const handlePhotoSelect = (file: File | null) => {
+    setPhotoFile(file);
+    if (file) {
+      setPhotoPreview(URL.createObjectURL(file));
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -174,17 +187,26 @@ export const AdminPlayersPage: React.FC = () => {
       <div className="md:hidden space-y-2.5">
         {players.map((p) => (
           <div key={p._id} className="rounded-xl bg-white border border-slate-200 p-3.5 flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="font-semibold text-sm text-slate-900 truncate">
-                <span className="font-mono text-emerald-700 mr-1.5">#{p.jerseyNumber}</span>
-                {p.fullName}
-                {p.isCaptain && (
-                  <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">C</span>
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
+                {p.photo ? (
+                  <img src={getImageUrl(p.photo)} alt={p.fullName} className="w-full h-full object-cover" />
+                ) : (
+                  <User className="w-5 h-5 text-slate-400" />
                 )}
-              </p>
-              <p className="text-xs text-slate-500">
-                {p.team?.name || '-'} • {p.position} • {p.stats?.goals ?? 0}G / {p.stats?.assists ?? 0}A
-              </p>
+              </div>
+              <div className="min-w-0">
+                <p className="font-semibold text-sm text-slate-900 truncate">
+                  <span className="font-mono text-emerald-700 mr-1.5">#{p.jerseyNumber}</span>
+                  {p.fullName}
+                  {p.isCaptain && (
+                    <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">C</span>
+                  )}
+                </p>
+                <p className="text-xs text-slate-500">
+                  {p.team?.name || '-'} • {p.position} • {p.stats?.goals ?? 0}G / {p.stats?.assists ?? 0}A
+                </p>
+              </div>
             </div>
             <div className="flex gap-1.5 shrink-0">
               <button
@@ -221,11 +243,22 @@ export const AdminPlayersPage: React.FC = () => {
             {players.map((p) => (
               <tr key={p._id} className="hover:bg-slate-50">
                 <td className="py-3 px-4">
-                  <span className="font-mono text-emerald-700 font-bold mr-2">#{p.jerseyNumber}</span>
-                  <span className="font-semibold text-slate-900">{p.fullName}</span>
-                  {p.isCaptain && (
-                    <span className="ml-2 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">C</span>
-                  )}
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
+                      {p.photo ? (
+                        <img src={getImageUrl(p.photo)} alt={p.fullName} className="w-full h-full object-cover" />
+                      ) : (
+                        <User className="w-4 h-4 text-slate-400" />
+                      )}
+                    </div>
+                    <div>
+                      <span className="font-mono text-emerald-700 font-bold mr-2">#{p.jerseyNumber}</span>
+                      <span className="font-semibold text-slate-900">{p.fullName}</span>
+                      {p.isCaptain && (
+                        <span className="ml-2 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">C</span>
+                      )}
+                    </div>
+                  </div>
                 </td>
                 <td className="py-3 px-4 text-slate-600">{p.team?.name || '-'}</td>
                 <td className="py-3 px-4 text-slate-600">{p.position}</td>
@@ -328,14 +361,39 @@ export const AdminPlayersPage: React.FC = () => {
                   />
                 </div>
               </div>
-              <div>
-                <label className="text-xs text-slate-600 font-medium block mb-1">Player Photo</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => setPhotoFile(e.target.files?.[0] || null)}
-                  className="text-xs text-slate-600"
-                />
+              <div className="space-y-2">
+                <label className="text-xs text-slate-600 font-medium block">Player Photo</label>
+                <div className="flex items-center gap-4">
+                  <div className="w-16 h-16 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
+                    {photoPreview ? (
+                      <img src={photoPreview} alt="Preview" className="w-full h-full object-cover" />
+                    ) : (
+                      <User className="w-7 h-7 text-slate-400" />
+                    )}
+                  </div>
+                  <div className="flex-1 space-y-2">
+                    <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold cursor-pointer transition">
+                      <Camera className="w-4 h-4 text-emerald-600" />
+                      {photoFile ? photoFile.name : 'Upload Photo'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => handlePhotoSelect(e.target.files?.[0] || null)}
+                        className="hidden"
+                      />
+                    </label>
+                    <input
+                      type="url"
+                      placeholder="Or paste image URL (https://...)"
+                      value={form.photo}
+                      onChange={(e) => {
+                        setForm({ ...form, photo: e.target.value });
+                        if (!photoFile) setPhotoPreview(e.target.value);
+                      }}
+                      className="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900"
+                    />
+                  </div>
+                </div>
               </div>
               <div className="flex gap-6 text-xs text-slate-700">
                 <label className="flex items-center gap-2">
