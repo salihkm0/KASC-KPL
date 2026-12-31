@@ -59,7 +59,7 @@ export const ObsOverlayPage: React.FC = () => {
 
   return (
     <div className="min-h-screen w-full bg-transparent p-7 select-none">
-      <GoalCelebrationListener />
+      <GoalCelebrationListener broadcastMode />
 
       <div className="flex items-start justify-between gap-6">
         {/* Top-Left Minimal Broadcast Scorebug */}

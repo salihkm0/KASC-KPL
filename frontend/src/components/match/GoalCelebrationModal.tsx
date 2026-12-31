@@ -87,7 +87,9 @@ const ConfettiCanvas: React.FC = () => {
 const SHIELD_CLIP =
   'polygon(50% 0%, 60% 4%, 92% 7%, 100% 15%, 100% 87%, 88% 93%, 50% 100%, 12% 93%, 0% 87%, 0% 15%, 8% 7%, 40% 4%)';
 
-export const GoalCelebrationListener: React.FC = () => {
+export const GoalCelebrationListener: React.FC<{ broadcastMode?: boolean }> = ({
+  broadcastMode = false,
+}) => {
   const [goalData, setGoalData] = useState<GoalPopupData | null>(null);
 
   useEffect(() => {
@@ -119,8 +121,12 @@ export const GoalCelebrationListener: React.FC = () => {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4"
-          onClick={() => setGoalData(null)}
+          className={`fixed inset-0 z-[100] flex items-center justify-center p-4 ${
+            broadcastMode ? 'bg-transparent pointer-events-none' : 'bg-slate-950/70 backdrop-blur-xs'
+          }`}
+          onClick={() => {
+            if (!broadcastMode) setGoalData(null);
+          }}
         >
           <ConfettiCanvas />
 
@@ -134,14 +140,16 @@ export const GoalCelebrationListener: React.FC = () => {
             className="relative z-[102] w-[300px] sm:w-[325px] select-none"
           >
             {/* Close Button */}
-            <button
-              type="button"
-              onClick={() => setGoalData(null)}
-              className="absolute -top-2 -right-2 z-20 w-8 h-8 rounded-full bg-white text-slate-800 shadow-lg border border-slate-200 flex items-center justify-center hover:bg-slate-100 transition"
-              aria-label="Close"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            {!broadcastMode && (
+              <button
+                type="button"
+                onClick={() => setGoalData(null)}
+                className="absolute -top-2 -right-2 z-20 w-8 h-8 rounded-full bg-white text-slate-800 shadow-lg border border-slate-200 flex items-center justify-center hover:bg-slate-100 transition"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
 
             {/* Outer Gold Shield Frame */}
             <div
