@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home,
   Calendar,
@@ -9,6 +9,7 @@ import {
   Users,
   BarChart3,
   CheckCircle2,
+  ArrowLeft,
   X,
 } from 'lucide-react';
 import { KplLogo } from './KplLogo';
@@ -32,6 +33,9 @@ const MOBILE_TABS = [
 
 export const Navbar: React.FC = () => {
   const [moreOpen, setMoreOpen] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isNestedPage = /^\/(teams|players|matches|news)\/.+/.test(location.pathname);
 
   return (
     <>
@@ -39,9 +43,21 @@ export const Navbar: React.FC = () => {
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="flex items-center justify-between h-14 md:h-16">
-            <Link to="/" className="shrink-0">
-              <KplLogo size="sm" />
-            </Link>
+            <div className="flex items-center gap-2.5 min-w-0">
+              {isNestedPage && (
+                <button
+                  type="button"
+                  onClick={() => navigate(-1)}
+                  className="md:hidden p-1.5 -ml-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 shrink-0"
+                  aria-label="Go Back"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                </button>
+              )}
+              <Link to="/" className="shrink-0">
+                <KplLogo size="sm" />
+              </Link>
+            </div>
 
             <nav className="hidden md:flex items-center gap-1">
               {NAV_ITEMS.map((item) => (

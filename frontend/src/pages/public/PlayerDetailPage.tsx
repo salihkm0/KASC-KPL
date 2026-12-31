@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { User } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { User, ArrowLeft } from 'lucide-react';
 import { apiFetch, getImageUrl } from '../../lib/api';
 import { Match, MatchEvent, Player, PlayerStats } from '../../types';
 import { TeamBadge } from '../../components/common/TeamBadge';
@@ -16,6 +16,7 @@ interface PlayerDetailData {
 
 export const PlayerDetailPage: React.FC = () => {
   const { slug } = useParams();
+  const navigate = useNavigate();
   const [data, setData] = useState<PlayerDetailData | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -48,7 +49,14 @@ export const PlayerDetailPage: React.FC = () => {
   const { player, stats, matches } = data;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-8">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-6">
+      <button
+        type="button"
+        onClick={() => navigate(-1)}
+        className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600 hover:text-emerald-700"
+      >
+        <ArrowLeft className="w-4 h-4" /> Back
+      </button>
       <div className="rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 flex flex-col md:flex-row items-center gap-6">
         <div className="w-24 h-24 rounded-2xl bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
           {player.photo ? (

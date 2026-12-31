@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { MapPin, Shield, User, Award } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { MapPin, Shield, User, Award, ArrowLeft } from 'lucide-react';
 import { apiFetch, getImageUrl } from '../../lib/api';
 import { Match, Player, Team, TeamStats } from '../../types';
 import { TeamBadge } from '../../components/common/TeamBadge';
@@ -17,6 +17,7 @@ interface TeamDetailData {
 
 export const TeamDetailPage: React.FC = () => {
   const { slug } = useParams();
+  const navigate = useNavigate();
   const [data, setData] = useState<TeamDetailData | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -49,7 +50,14 @@ export const TeamDetailPage: React.FC = () => {
   const { team, stats, squad, upcomingFixtures, matchHistory } = data;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-10">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-8">
+      <button
+        type="button"
+        onClick={() => navigate(-1)}
+        className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600 hover:text-emerald-700"
+      >
+        <ArrowLeft className="w-4 h-4" /> Back
+      </button>
       <div className="rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center gap-6">
         <TeamBadge team={team} size="xl" />
         <div className="flex-1 space-y-2">

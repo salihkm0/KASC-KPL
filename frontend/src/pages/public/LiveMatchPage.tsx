@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   Radio,
   MapPin,
@@ -8,8 +8,8 @@ import {
   ArrowRightLeft,
   Award,
   Users,
-  Shield,
   Info,
+  ArrowLeft,
 } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 import { getSocket } from '../../lib/socket';
@@ -21,6 +21,7 @@ import { LiveMatchClock, useLiveMatchTime } from '../../components/common/LiveMa
 
 export const LiveMatchPage: React.FC = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [match, setMatch] = useState<Match | null>(null);
   const [events, setEvents] = useState<MatchEvent[]>([]);
   const [homeSquad, setHomeSquad] = useState<Player[]>([]);
@@ -113,7 +114,14 @@ export const LiveMatchPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-5">
+      <button
+        type="button"
+        onClick={() => navigate(-1)}
+        className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600 hover:text-emerald-700"
+      >
+        <ArrowLeft className="w-4 h-4" /> Back
+      </button>
       {/* Scoreboard Card */}
       <div
         className={`rounded-2xl bg-white border p-5 sm:p-8 space-y-6 ${
