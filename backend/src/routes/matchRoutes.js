@@ -429,13 +429,6 @@ router.post('/:id/live-action', authorize('super_admin', 'admin', 'match_officia
     await syncKnockoutBracket();
 
     const payload = await emitFullMatchPayload(req, match._id);
-    if (type === 'goal' || type === 'penalty_goal') {
-      const io = req.app.get('io');
-      const scoredEvent = payload.events.find((e) => String(e._id) === String(event._id));
-      if (io && scoredEvent) {
-        io.emit('goal_scored', { match: payload.match, event: scoredEvent });
-      }
-    }
     await logAudit(req, {
       action: `LIVE_${action.toUpperCase()}`,
       entity: 'Match',
