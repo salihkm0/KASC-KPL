@@ -45,41 +45,41 @@ export const ObsOverlayPage: React.FC = () => {
   if (!match) return null;
 
   return (
-    <div className="min-h-screen w-full bg-transparent p-5 select-none">
+    <div className="min-h-screen w-full bg-transparent p-6 sm:p-8 select-none">
       <GoalCelebrationListener />
 
       {/* Top-Left Broadcast Scorebug */}
-      <div className="inline-flex items-stretch rounded-xl overflow-hidden shadow-2xl border border-white/20 bg-slate-950/90 text-white">
+      <div className="inline-flex items-stretch rounded-2xl overflow-hidden shadow-2xl border border-white/25 bg-slate-950/90 text-white origin-top-left sm:scale-110">
         {/* KPL Brand Pill */}
-        <div className="bg-emerald-600 px-3 flex items-center gap-2">
-          <img src="/kasc-logo.jpg" alt="KPL" className="w-6 h-6 rounded-full object-cover" />
-          <span className="font-display text-sm font-extrabold uppercase tracking-wider">KPL</span>
+        <div className="bg-emerald-600 px-3.5 py-2.5 flex items-center gap-2">
+          <img src="/kasc-logo.jpg" alt="KPL" className="w-7 h-7 rounded-full object-cover" />
+          <span className="font-display text-base font-extrabold uppercase tracking-wider">KPL</span>
         </div>
 
         {/* Home Team */}
-        <div className="flex items-center gap-2 px-3 py-2">
-          <TeamBadge team={match.homeTeam} size="xs" />
-          <span className="font-display text-lg font-extrabold uppercase tracking-wide">
+        <div className="flex items-center gap-2.5 px-4 py-2.5">
+          <TeamBadge team={match.homeTeam} size="sm" />
+          <span className="font-display text-xl font-extrabold uppercase tracking-wide">
             {match.homeTeam?.shortName || 'HOM'}
           </span>
         </div>
 
         {/* Score */}
-        <div className="bg-white text-slate-950 px-3.5 py-2 flex items-center font-mono text-xl font-extrabold tabular-nums">
+        <div className="bg-white text-slate-950 px-4 py-2.5 flex items-center font-mono text-2xl font-extrabold tabular-nums">
           {match.homeScore} - {match.awayScore}
         </div>
 
         {/* Away Team */}
-        <div className="flex items-center gap-2 px-3 py-2">
-          <span className="font-display text-lg font-extrabold uppercase tracking-wide">
+        <div className="flex items-center gap-2.5 px-4 py-2.5">
+          <span className="font-display text-xl font-extrabold uppercase tracking-wide">
             {match.awayTeam?.shortName || 'AWY'}
           </span>
-          <TeamBadge team={match.awayTeam} size="xs" />
+          <TeamBadge team={match.awayTeam} size="sm" />
         </div>
 
         {/* Live Clock */}
-        <div className="bg-slate-800 px-3 py-2 flex items-center gap-2 text-xs font-mono font-bold text-amber-400">
-          {match.timerRunning && <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />}
+        <div className="bg-slate-800 px-4 py-2.5 flex items-center gap-2 text-sm font-mono font-bold text-amber-400">
+          {match.timerRunning && <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse" />}
           <LiveMatchClock match={match} />
         </div>
       </div>
