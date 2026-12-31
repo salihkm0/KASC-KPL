@@ -27,8 +27,7 @@ export const Footer: React.FC<{ settings?: TournamentSettings | null }> = ({ set
         </div>
 
         <div className="border-t border-slate-100 mt-6 pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
-          <p>© {new Date().getFullYear()} Kalarandi Premier League (KPL).</p>
-          <p>{settings?.contactEmail || 'hello@kplfootball.org'}</p>
+          <p>© {new Date().getFullYear()} KASC Kalarandi • Kalarandi Premier League (KPL).</p>
         </div>
       </div>
     </footer>
