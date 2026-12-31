@@ -9,7 +9,6 @@ import {
   Users,
   BarChart3,
   CheckCircle2,
-  ShieldCheck,
   X,
 } from 'lucide-react';
 import { KplLogo } from './KplLogo';
@@ -62,14 +61,6 @@ export const Navbar: React.FC = () => {
                 </NavLink>
               ))}
             </nav>
-
-            <Link
-              to="/admin"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              Admin
-            </Link>
           </div>
         </div>
       </header>
@@ -98,7 +89,6 @@ export const Navbar: React.FC = () => {
                 { label: 'Results', to: '/results', icon: CheckCircle2 },
                 { label: 'Players', to: '/players', icon: Users },
                 { label: 'Statistics', to: '/statistics', icon: BarChart3 },
-                { label: 'Admin Portal', to: '/admin', icon: ShieldCheck },
               ].map((item) => {
                 const Icon = item.icon;
                 return (
