@@ -193,36 +193,39 @@ const runMigration = async () => {
     return d;
   };
 
-  // Exact fixtures from KPL Fixture Poster (Rounds 1-6, Matches 1-18)
+  // Single Round-Robin Fixtures (Rounds 1-5, Matches 1-15: every team plays each other once)
   // 1: FC Barcalona, 2: Real Madrid, 3: Sporting, 4: Chelsea, 5: Arsanal, 6: Mancherster City
+  const matchDate = new Date('2027-01-06T00:00:00.000Z');
+  const slotTime = (idx) => {
+    const total = 18 * 60 + idx * 17;
+    return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+  };
+
   const leagueFixtures = [
     // ROUND 1
-    { matchNumber: 1, matchday: 1, round: 'Round 1', home: 1, away: 2, day: 1, time: '16:00' },
-    { matchNumber: 2, matchday: 1, round: 'Round 1', home: 3, away: 4, day: 1, time: '17:30' },
-    { matchNumber: 3, matchday: 1, round: 'Round 1', home: 5, away: 6, day: 1, time: '19:00' },
+    { matchNumber: 1, matchday: 1, round: 'Round 1', home: 1, away: 2 },
+    { matchNumber: 2, matchday: 1, round: 'Round 1', home: 3, away: 4 },
+    { matchNumber: 3, matchday: 1, round: 'Round 1', home: 5, away: 6 },
     // ROUND 2
-    { matchNumber: 4, matchday: 2, round: 'Round 2', home: 1, away: 3, day: 2, time: '16:00' },
-    { matchNumber: 5, matchday: 2, round: 'Round 2', home: 2, away: 5, day: 2, time: '17:30' },
-    { matchNumber: 6, matchday: 2, round: 'Round 2', home: 4, away: 6, day: 2, time: '19:00' },
+    { matchNumber: 4, matchday: 2, round: 'Round 2', home: 1, away: 3 },
+    { matchNumber: 5, matchday: 2, round: 'Round 2', home: 2, away: 5 },
+    { matchNumber: 6, matchday: 2, round: 'Round 2', home: 4, away: 6 },
     // ROUND 3
-    { matchNumber: 7, matchday: 3, round: 'Round 3', home: 1, away: 4, day: 3, time: '16:00' },
-    { matchNumber: 8, matchday: 3, round: 'Round 3', home: 2, away: 3, day: 3, time: '17:30' },
-    { matchNumber: 9, matchday: 3, round: 'Round 3', home: 5, away: 6, day: 3, time: '19:00' },
+    { matchNumber: 7, matchday: 3, round: 'Round 3', home: 1, away: 4 },
+    { matchNumber: 8, matchday: 3, round: 'Round 3', home: 2, away: 6 },
+    { matchNumber: 9, matchday: 3, round: 'Round 3', home: 3, away: 5 },
     // ROUND 4
-    { matchNumber: 10, matchday: 4, round: 'Round 4', home: 1, away: 5, day: 4, time: '16:00' },
-    { matchNumber: 11, matchday: 4, round: 'Round 4', home: 2, away: 6, day: 4, time: '17:30' },
-    { matchNumber: 12, matchday: 4, round: 'Round 4', home: 3, away: 4, day: 4, time: '19:00' },
+    { matchNumber: 10, matchday: 4, round: 'Round 4', home: 1, away: 5 },
+    { matchNumber: 11, matchday: 4, round: 'Round 4', home: 2, away: 4 },
+    { matchNumber: 12, matchday: 4, round: 'Round 4', home: 3, away: 6 },
     // ROUND 5
-    { matchNumber: 13, matchday: 5, round: 'Round 5', home: 1, away: 6, day: 5, time: '16:00' },
-    { matchNumber: 14, matchday: 5, round: 'Round 5', home: 2, away: 4, day: 5, time: '17:30' },
-    { matchNumber: 15, matchday: 5, round: 'Round 5', home: 3, away: 5, day: 5, time: '19:00' },
-    // ROUND 6
-    { matchNumber: 16, matchday: 6, round: 'Round 6', home: 4, away: 5, day: 6, time: '16:00' },
-    { matchNumber: 17, matchday: 6, round: 'Round 6', home: 6, away: 3, day: 6, time: '17:30' },
-    { matchNumber: 18, matchday: 6, round: 'Round 6', home: 1, away: 2, day: 6, time: '19:00' },
+    { matchNumber: 13, matchday: 5, round: 'Round 5', home: 1, away: 6 },
+    { matchNumber: 14, matchday: 5, round: 'Round 5', home: 2, away: 3 },
+    { matchNumber: 15, matchday: 5, round: 'Round 5', home: 4, away: 5 },
   ];
 
-  for (const fx of leagueFixtures) {
+  for (let i = 0; i < leagueFixtures.length; i++) {
+    const fx = leagueFixtures[i];
     await Match.create({
       matchNumber: fx.matchNumber,
       stage: 'League',
@@ -230,60 +233,64 @@ const runMigration = async () => {
       matchday: fx.matchday,
       homeTeam: T(fx.home),
       awayTeam: T(fx.away),
-      matchDate: dateForDay(fx.day),
-      kickOffTime: fx.time,
-      venue: 'Kalarandi Municipal Stadium',
+      matchDate,
+      kickOffTime: slotTime(i),
+      matchDuration: 18,
+      venue: 'FIFO Turf, Veettukad',
       status: 'Upcoming',
     });
   }
 
   // Semi-Finals (SF 1 & SF 2)
   await Match.create({
-    matchNumber: 19,
+    matchNumber: 16,
     stage: 'Semi-Final',
     stageSlot: 'SF1',
     round: 'Semi-Final 1',
-    matchday: 7,
+    matchday: 6,
     homeTeam: null,
     awayTeam: null,
     homePlaceholder: '1st Group',
     awayPlaceholder: '4th Group',
-    matchDate: dateForDay(8),
-    kickOffTime: '16:30',
-    venue: 'Kalarandi Municipal Stadium',
+    matchDate,
+    kickOffTime: slotTime(15),
+    matchDuration: 18,
+    venue: 'FIFO Turf, Veettukad',
     status: 'Upcoming',
   });
 
   await Match.create({
-    matchNumber: 20,
+    matchNumber: 17,
     stage: 'Semi-Final',
     stageSlot: 'SF2',
     round: 'Semi-Final 2',
-    matchday: 7,
+    matchday: 6,
     homeTeam: null,
     awayTeam: null,
     homePlaceholder: '2nd Group',
     awayPlaceholder: '3rd Group',
-    matchDate: dateForDay(8),
-    kickOffTime: '19:00',
-    venue: 'Kalarandi Municipal Stadium',
+    matchDate,
+    kickOffTime: slotTime(16),
+    matchDuration: 18,
+    venue: 'FIFO Turf, Veettukad',
     status: 'Upcoming',
   });
 
   // Grand Final
   await Match.create({
-    matchNumber: 21,
+    matchNumber: 18,
     stage: 'Final',
     stageSlot: 'FINAL',
     round: 'Grand Final',
-    matchday: 8,
+    matchday: 7,
     homeTeam: null,
     awayTeam: null,
     homePlaceholder: 'Winner SF 1',
     awayPlaceholder: 'Winner SF 2',
-    matchDate: dateForDay(10),
-    kickOffTime: '19:00',
-    venue: 'Kalarandi Municipal Stadium',
+    matchDate,
+    kickOffTime: slotTime(17),
+    matchDuration: 18,
+    venue: 'FIFO Turf, Veettukad',
     status: 'Upcoming',
   });
 
@@ -291,7 +298,7 @@ const runMigration = async () => {
   await recalculatePlayerStats();
   await syncKnockoutBracket();
 
-  console.log('Tournament update complete: 6 Teams, 42 Players, 21 Matches (18 League across Rounds 1-6 + 2 SF + 1 Final).');
+  console.log('Tournament update complete: 6 Teams, 42 Players, 18 Matches (15 League across Rounds 1-5 + 2 SF + 1 Final).');
   await mongoose.disconnect();
   process.exit(0);
 };
