@@ -38,7 +38,7 @@ const matchSchema = new mongoose.Schema(
     winner: { type: mongoose.Schema.Types.ObjectId, ref: 'Team', default: null },
     currentMinute: { type: Number, default: 0, min: 0 },
     elapsedSeconds: { type: Number, default: 0, min: 0 },
-    matchDuration: { type: Number, default: 16, min: 2, max: 180 },
+    matchDuration: { type: Number, default: 18, min: 2, max: 180 },
     half: {
       type: String,
       enum: ['Not Started', '1st Half', 'Half Time', '2nd Half', 'Full Time'],

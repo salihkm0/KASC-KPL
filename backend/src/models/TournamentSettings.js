@@ -15,7 +15,7 @@ const tournamentSettingsSchema = new mongoose.Schema(
     pointsForWin: { type: Number, default: 3 },
     pointsForDraw: { type: Number, default: 1 },
     pointsForLoss: { type: Number, default: 0 },
-    matchDuration: { type: Number, default: 16 },
+    matchDuration: { type: Number, default: 18 },
     defaultVenue: { type: String, default: 'FIFO Turf, Veettukad' },
     registrationEnabled: { type: Boolean, default: true },
     contactEmail: { type: String, default: 'contact@kplfootball.org' },
