@@ -470,6 +470,7 @@ router.post('/import-kpl', async (_req, res, next) => {
           age: kp.age,
           category: catName,
           basePrice: catPrice,
+          ...(kp.ratings ? { ratings: kp.ratings } : {}),
           status: 'Upcoming',
           order: existingCount + playersCreated + 1,
         });

@@ -8,6 +8,7 @@ import {
   GripVertical,
   LogOut,
   Pause,
+  Pencil,
   Play,
   Plus,
   Projector,
@@ -21,7 +22,7 @@ import {
 } from 'lucide-react';
 import { useAuction } from '../context/AuctionContext';
 import { apiFetch, formatMoney, getImageUrl } from '../lib/api';
-import { AuctionCategory, AuctionState, AuctionTeam } from '../types';
+import { AuctionCategory, AuctionPlayer, AuctionState, AuctionTeam } from '../types';
 import { TeamBadge } from '../components/TeamBadge';
 import { HammerCelebration } from '../components/HammerCelebration';
 
@@ -74,6 +75,74 @@ export const AuctioneerPage: React.FC = () => {
   };
   const [resetText, setResetText] = useState('');
   const [showResetModal, setShowResetModal] = useState(false);
+  const [editingPlayer, setEditingPlayer] = useState<AuctionPlayer | null>(null);
+  const [editPlayerForm, setEditPlayerForm] = useState({
+    fullName: '',
+    position: 'MID',
+    category: 'Category A',
+    basePrice: '5000',
+    age: '',
+    ovr: '80',
+    pac: '78',
+    sho: '75',
+    pas: '77',
+    dri: '76',
+    def: '72',
+    phy: '79',
+  });
+
+  const openEditPlayer = (p: AuctionPlayer) => {
+    setEditingPlayer(p);
+    setEditPlayerForm({
+      fullName: p.fullName,
+      position: p.position,
+      category: p.category,
+      basePrice: String(p.basePrice),
+      age: p.age ? String(p.age) : '',
+      ovr: String(p.ratings?.ovr ?? 80),
+      pac: String(p.ratings?.pac ?? 78),
+      sho: String(p.ratings?.sho ?? 75),
+      pas: String(p.ratings?.pas ?? 77),
+      dri: String(p.ratings?.dri ?? 76),
+      def: String(p.ratings?.def ?? 72),
+      phy: String(p.ratings?.phy ?? 79),
+    });
+  };
+
+  const handleSaveEditPlayer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingPlayer) return;
+    setBusy(true);
+    try {
+      const next = await apiFetch<AuctionState>(`/auction/players/${editingPlayer._id}`, {
+        method: 'PUT',
+        tokenKey: ADMIN_TOKEN_KEY,
+        body: JSON.stringify({
+          fullName: editPlayerForm.fullName.trim(),
+          position: editPlayerForm.position,
+          category: editPlayerForm.category,
+          basePrice: Number(editPlayerForm.basePrice) || 0,
+          age: editPlayerForm.age ? Number(editPlayerForm.age) : undefined,
+          ratings: {
+            ovr: Number(editPlayerForm.ovr) || 80,
+            pac: Number(editPlayerForm.pac) || 78,
+            sho: Number(editPlayerForm.sho) || 75,
+            pas: Number(editPlayerForm.pas) || 77,
+            dri: Number(editPlayerForm.dri) || 76,
+            def: Number(editPlayerForm.def) || 72,
+            phy: Number(editPlayerForm.phy) || 79,
+          },
+        }),
+      });
+      setStateDirect(next);
+      setEditingPlayer(null);
+      toast.success('Player details & ratings updated');
+    } catch (err: any) {
+      toast.error(err.message || 'Update failed');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (state?.settings) {
@@ -725,6 +794,13 @@ export const AuctioneerPage: React.FC = () => {
                             : p.status}
                         </span>
                         <button
+                          onClick={() => openEditPlayer(p)}
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+                          title="Edit Player & Ratings"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
                           onClick={() => handleDeletePlayer(p._id)}
                           className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"
                         >
@@ -1084,6 +1160,131 @@ export const AuctioneerPage: React.FC = () => {
           </div>
         </div>
       )}
+      {/* Edit Player & Ratings Modal */}
+      {editingPlayer && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
+          onClick={() => setEditingPlayer(null)}
+        >
+          <form
+            onSubmit={handleSaveEditPlayer}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg rounded-2xl bg-white border border-slate-200 p-6 space-y-4 shadow-xl"
+          >
+            <h3 className="font-display text-2xl font-extrabold uppercase text-slate-900">
+              Edit Player Details
+            </h3>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="col-span-2">
+                <label className="block font-bold text-slate-500 mb-1">Full Name</label>
+                <input
+                  type="text"
+                  required
+                  value={editPlayerForm.fullName}
+                  onChange={(e) => setEditPlayerForm({ ...editPlayerForm, fullName: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-500 mb-1">Position</label>
+                <select
+                  value={editPlayerForm.position}
+                  onChange={(e) => setEditPlayerForm({ ...editPlayerForm, position: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"
+                >
+                  <option value="GK">GK</option>
+                  <option value="DEF">DEF</option>
+                  <option value="MID">MID</option>
+                  <option value="FWD">FWD</option>
+                </select>
+              </div>
+              <div>
+                <label className="block font-bold text-slate-500 mb-1">Age</label>
+                <input
+                  type="number"
+                  min={14}
+                  max={60}
+                  value={editPlayerForm.age}
+                  onChange={(e) => setEditPlayerForm({ ...editPlayerForm, age: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-500 mb-1">Category</label>
+                <select
+                  value={editPlayerForm.category}
+                  onChange={(e) => {
+                    const catName = e.target.value;
+                    const found = (settings.categories || []).find((c) => c.name === catName);
+                    setEditPlayerForm({
+                      ...editPlayerForm,
+                      category: catName,
+                      basePrice: found ? String(found.basePrice) : editPlayerForm.basePrice,
+                    });
+                  }}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"
+                >
+                  {(settings.categories || []).map((c) => (
+                    <option key={c.name} value={c.name}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block font-bold text-slate-500 mb-1">Base Price ({currency})</label>
+                <input
+                  type="number"
+                  value={editPlayerForm.basePrice}
+                  onChange={(e) => setEditPlayerForm({ ...editPlayerForm, basePrice: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono"
+                />
+              </div>
+            </div>
+
+            <div className="pt-2 border-t border-slate-100">
+              <label className="block text-xs font-bold uppercase text-slate-600 mb-2">
+                Card Ratings (1–99)
+              </label>
+              <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+                {(['ovr', 'pac', 'sho', 'pas', 'dri', 'def', 'phy'] as const).map((k) => (
+                  <div key={k}>
+                    <label className="block text-[10px] font-bold uppercase text-slate-500 text-center mb-1">
+                      {k}
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={99}
+                      value={editPlayerForm[k]}
+                      onChange={(e) => setEditPlayerForm({ ...editPlayerForm, [k]: e.target.value })}
+                      className="w-full px-1.5 py-1.5 rounded-lg border border-slate-300 text-xs font-mono font-bold text-center"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditingPlayer(null)}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold uppercase text-slate-600"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={busy}
+                className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold uppercase"
+              >
+                Save Player
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
       {/* Reset Confirmation Modal */}
       {showResetModal && (
         <div

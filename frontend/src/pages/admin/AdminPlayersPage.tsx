@@ -29,8 +29,18 @@ export const AdminPlayersPage: React.FC = () => {
     phone: '',
     address: '',
     photo: '',
+    age: '',
     isCaptain: false,
     isViceCaptain: false,
+    ratings: {
+      ovr: '80',
+      pac: '78',
+      sho: '75',
+      pas: '77',
+      dri: '76',
+      def: '72',
+      phy: '79',
+    },
   });
 
   const load = () => {
@@ -62,8 +72,10 @@ export const AdminPlayersPage: React.FC = () => {
       phone: '',
       address: '',
       photo: '',
+      age: '',
       isCaptain: false,
       isViceCaptain: false,
+      ratings: { ovr: '80', pac: '78', sho: '75', pas: '77', dri: '76', def: '72', phy: '79' },
     });
     setModalOpen(true);
   };
@@ -82,8 +94,18 @@ export const AdminPlayersPage: React.FC = () => {
       phone: p.phone || '',
       address: p.address || '',
       photo: p.photo || '',
+      age: p.age ? String(p.age) : '',
       isCaptain: p.isCaptain,
       isViceCaptain: p.isViceCaptain,
+      ratings: {
+        ovr: String(p.ratings?.ovr ?? 80),
+        pac: String(p.ratings?.pac ?? 78),
+        sho: String(p.ratings?.sho ?? 75),
+        pas: String(p.ratings?.pas ?? 77),
+        dri: String(p.ratings?.dri ?? 76),
+        def: String(p.ratings?.def ?? 72),
+        phy: String(p.ratings?.phy ?? 79),
+      },
     });
     setModalOpen(true);
   };
@@ -100,7 +122,16 @@ export const AdminPlayersPage: React.FC = () => {
     setError('');
     try {
       const fd = new FormData();
-      Object.entries(form).forEach(([k, v]) => fd.append(k, String(v)));
+      Object.entries(form).forEach(([k, v]) => {
+        if (k === 'ratings') {
+          const rObj = Object.fromEntries(
+            Object.entries(v as Record<string, string>).map(([rk, rv]) => [rk, Number(rv) || 75])
+          );
+          fd.append('ratings', JSON.stringify(rObj));
+        } else {
+          fd.append(k, String(v));
+        }
+      });
       if (photoFile) fd.append('photo', photoFile);
 
       if (editing) {
@@ -353,12 +384,52 @@ export const AdminPlayersPage: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs text-slate-600 font-medium block mb-1">Phone (Private)</label>
+                  <label className="text-xs text-slate-600 font-medium block mb-1">Age</label>
                   <input
-                    value={form.phone}
-                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                    type="number"
+                    min={14}
+                    max={60}
+                    placeholder="e.g. 24"
+                    value={form.age}
+                    onChange={(e) => setForm({ ...form, age: e.target.value })}
                     className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-sm text-slate-900"
                   />
+                </div>
+              </div>
+              <div>
+                <label className="text-xs text-slate-600 font-medium block mb-1">Phone (Private)</label>
+                <input
+                  value={form.phone}
+                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-sm text-slate-900"
+                />
+              </div>
+              {/* Player Card Ratings (OVR, PAC, SHO, PAS, DRI, DEF, PHY) */}
+              <div className="pt-2 border-t border-slate-100">
+                <label className="text-xs text-slate-700 font-bold uppercase tracking-wider block mb-2">
+                  Player Card Ratings (1–99)
+                </label>
+                <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+                  {(['ovr', 'pac', 'sho', 'pas', 'dri', 'def', 'phy'] as const).map((statKey) => (
+                    <div key={statKey}>
+                      <label className="block text-[10px] font-bold uppercase text-slate-500 text-center mb-1">
+                        {statKey}
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={99}
+                        value={form.ratings[statKey]}
+                        onChange={(e) =>
+                          setForm({
+                            ...form,
+                            ratings: { ...form.ratings, [statKey]: e.target.value },
+                          })
+                        }
+                        className="w-full px-1.5 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs font-mono font-bold text-center text-slate-900"
+                      />
+                    </div>
+                  ))}
                 </div>
               </div>
               <div className="space-y-2">

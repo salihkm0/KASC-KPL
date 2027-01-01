@@ -1,5 +1,6 @@
 import express from 'express';
 import Player from '../models/Player.js';
+import AuctionPlayer from '../models/AuctionPlayer.js';
 import Team from '../models/Team.js';
 import PlayerStatistics from '../models/PlayerStatistics.js';
 import { protect, authorize } from '../middleware/auth.js';
@@ -82,6 +83,8 @@ router.post('/', authorize('super_admin', 'admin'), upload.single('photo'), asyn
     const photoUrl = req.file ? await saveUploadedImage(req.file, 'kpl-players') : req.body.photo || '';
     const captainBool = isCaptain === 'true' || isCaptain === true;
     const viceBool = isViceCaptain === 'true' || isViceCaptain === true;
+    const parsedRatings =
+      typeof req.body.ratings === 'string' ? JSON.parse(req.body.ratings) : req.body.ratings;
 
     const player = await Player.create({
       fullName,
@@ -93,6 +96,7 @@ router.post('/', authorize('super_admin', 'admin'), upload.single('photo'), asyn
       photo: photoUrl,
       team,
       jerseyNumber: Number(jerseyNumber),
+      ...(parsedRatings ? { ratings: parsedRatings } : {}),
       position,
       isCaptain: captainBool,
       isViceCaptain: viceBool,
@@ -126,6 +130,8 @@ router.put('/:id', authorize('super_admin', 'admin'), upload.single('photo'), as
     }
     if (updates.dateOfBirth) {
       updates.age = computeAge(updates.dateOfBirth);
+    } else if (updates.age) {
+      updates.age = Number(updates.age);
     }
     if (updates.jerseyNumber) updates.jerseyNumber = Number(updates.jerseyNumber);
     if (updates.isCaptain !== undefined) {
@@ -134,9 +140,26 @@ router.put('/:id', authorize('super_admin', 'admin'), upload.single('photo'), as
     if (updates.isViceCaptain !== undefined) {
       updates.isViceCaptain = updates.isViceCaptain === 'true' || updates.isViceCaptain === true;
     }
+    if (typeof updates.ratings === 'string') {
+      updates.ratings = JSON.parse(updates.ratings);
+    }
 
     const player = await Player.findByIdAndUpdate(req.params.id, updates, { new: true, runValidators: true });
     if (!player) return res.status(404).json({ message: 'Player not found' });
+
+    // Sync updated player details & ratings to linked AuctionPlayer (if imported)
+    await AuctionPlayer.updateMany(
+      { player: player._id },
+      {
+        $set: {
+          fullName: player.fullName,
+          photo: player.photo,
+          position: player.position,
+          ...(player.age !== undefined ? { age: player.age } : {}),
+          ...(player.ratings ? { ratings: player.ratings } : {}),
+        },
+      }
+    );
 
     if (player.isCaptain) {
       await Player.updateMany({ team: player.team, _id: { $ne: player._id } }, { isCaptain: false });

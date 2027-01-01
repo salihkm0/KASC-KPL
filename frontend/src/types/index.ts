@@ -53,6 +53,15 @@ export interface Player {
   isActive: boolean;
   phone?: string;
   address?: string;
+  ratings?: {
+    ovr?: number;
+    pac?: number;
+    sho?: number;
+    pas?: number;
+    dri?: number;
+    def?: number;
+    phy?: number;
+  };
   stats?: PlayerStats;
 }
 

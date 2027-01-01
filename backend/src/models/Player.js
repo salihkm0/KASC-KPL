@@ -18,6 +18,15 @@ const playerSchema = new mongoose.Schema(
     isCaptain: { type: Boolean, default: false },
     isViceCaptain: { type: Boolean, default: false },
     isActive: { type: Boolean, default: true },
+    ratings: {
+      ovr: { type: Number, default: 80, min: 1, max: 99 },
+      pac: { type: Number, default: 78, min: 1, max: 99 },
+      sho: { type: Number, default: 75, min: 1, max: 99 },
+      pas: { type: Number, default: 77, min: 1, max: 99 },
+      dri: { type: Number, default: 76, min: 1, max: 99 },
+      def: { type: Number, default: 72, min: 1, max: 99 },
+      phy: { type: Number, default: 79, min: 1, max: 99 },
+    },
     // Private fields: never returned in public APIs
     phone: { type: String, trim: true, select: false },
     address: { type: String, trim: true, select: false },
