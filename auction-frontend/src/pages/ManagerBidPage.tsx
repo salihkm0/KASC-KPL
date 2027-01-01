@@ -143,6 +143,11 @@ export const ManagerBidPage: React.FC = () => {
   const isLive = settings.status === 'Live' && Boolean(current);
   const increments = settings.bidIncrements?.length ? settings.bidIncrements : [1000, 2000, 5000, 10000];
   const hasBid = Boolean(highest);
+  const currentCatRule = current
+    ? (settings.categories || []).find((c) => c.name.toLowerCase() === current.category.toLowerCase())
+    : null;
+  const categoryMaxBid = currentCatRule?.maxBid && currentCatRule.maxBid > 0 ? currentCatRule.maxBid : 0;
+  const effectiveMaxBid = categoryMaxBid > 0 ? Math.min(myTeam.maxBidAllowed, categoryMaxBid) : myTeam.maxBidAllowed;
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-6 space-y-5">
@@ -209,7 +214,10 @@ export const ManagerBidPage: React.FC = () => {
                 {current.position} • {current.category}
               </p>
               <h2 className="font-display text-3xl font-extrabold uppercase truncate">{current.fullName}</h2>
-              <p className="text-xs text-slate-400">Base: {formatMoney(current.basePrice, currency)}</p>
+              <p className="text-xs text-slate-400">
+                Base: {formatMoney(current.basePrice, currency)}
+                {categoryMaxBid > 0 ? ` • Max Cap: ${formatMoney(categoryMaxBid, currency)}` : ''}
+              </p>
             </div>
           </div>
 
@@ -246,7 +254,7 @@ export const ManagerBidPage: React.FC = () => {
               {!hasBid ? (
                 <button
                   onClick={() => placeBid(current.basePrice)}
-                  disabled={bidding || current.basePrice > myTeam.maxBidAllowed}
+                  disabled={bidding || current.basePrice > effectiveMaxBid}
                   className="w-full py-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-base uppercase tracking-wider flex items-center justify-center gap-2 transition disabled:opacity-40"
                 >
                   <Gavel className="w-5 h-5" />
@@ -256,7 +264,7 @@ export const ManagerBidPage: React.FC = () => {
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                   {increments.map((inc) => {
                     const target = settings.currentBid + inc;
-                    const disabled = bidding || target > myTeam.maxBidAllowed;
+                    const disabled = bidding || target > effectiveMaxBid;
                     return (
                       <button
                         key={inc}

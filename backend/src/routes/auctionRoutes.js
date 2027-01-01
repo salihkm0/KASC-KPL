@@ -271,6 +271,18 @@ const placeBidForTeam = async ({ auctionTeamId, amount, placedBy }) => {
     );
   }
 
+  const catRule = (settings.categories || []).find(
+    (c) => String(c.name || '').toLowerCase() === String(player.category || '').toLowerCase()
+  );
+  if (catRule && Number(catRule.maxBid) > 0 && bidAmount > Number(catRule.maxBid)) {
+    throw Object.assign(
+      new Error(
+        `Maximum bid for ${player.category} is ${settings.currencySymbol}${Number(catRule.maxBid).toLocaleString()}.`
+      ),
+      { status: 400 }
+    );
+  }
+
   const soldCount = await AuctionPlayer.countDocuments({ status: 'Sold', soldTo: team._id });
   const maxPlayers = team.maxPlayers || settings.maxSquadSize;
   const slotsLeft = maxPlayers - soldCount;
@@ -373,7 +385,8 @@ router.put('/settings', async (req, res, next) => {
         .map((c, idx) => ({
           name: String(c.name).trim(),
           basePrice: Math.max(0, Number(c.basePrice) || 0),
-          sortOrder: c.sortOrder !== undefined ? Number(c.basePrice === undefined ? idx + 1 : c.sortOrder) : idx + 1,
+          maxBid: Math.max(0, Number(c.maxBid) || 0),
+          sortOrder: c.sortOrder !== undefined ? Number(c.sortOrder) : idx + 1,
         }))
         .sort((a, b) => a.sortOrder - b.sortOrder);
     }

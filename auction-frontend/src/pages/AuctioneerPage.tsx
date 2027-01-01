@@ -76,11 +76,11 @@ export const AuctioneerPage: React.FC = () => {
         state.settings.categories?.length
           ? state.settings.categories
           : [
-              { name: 'Category A', basePrice: 7000, sortOrder: 1 },
-              { name: 'Category B', basePrice: 5000, sortOrder: 2 },
-              { name: 'Uncapped', basePrice: 3000, sortOrder: 3 },
-              { name: 'Marquee', basePrice: 15000, sortOrder: 4 },
-              { name: 'Icon', basePrice: 10000, sortOrder: 5 },
+              { name: 'Category A', basePrice: 7000, maxBid: 0, sortOrder: 1 },
+              { name: 'Category B', basePrice: 5000, maxBid: 0, sortOrder: 2 },
+              { name: 'Uncapped', basePrice: 3000, maxBid: 0, sortOrder: 3 },
+              { name: 'Marquee', basePrice: 15000, maxBid: 0, sortOrder: 4 },
+              { name: 'Icon', basePrice: 10000, maxBid: 0, sortOrder: 5 },
             ]
       );
       if (state.settings.bidIncrements?.length) {
@@ -471,8 +471,14 @@ export const AuctioneerPage: React.FC = () => {
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
                   {teams.map((t) => {
                     const nextBid = highest ? settings.currentBid + bidIncrement : current.basePrice;
+                    const catRule = (settings.categories || []).find(
+                      (c) => c.name.toLowerCase() === current.category.toLowerCase()
+                    );
+                    const catMax = catRule?.maxBid && catRule.maxBid > 0 ? catRule.maxBid : 0;
+                    const exceedsCatMax = catMax > 0 && nextBid > catMax;
                     const isLeader = highest?._id === t._id;
-                    const disabled = isLeader || nextBid > t.maxBidAllowed || t.slotsLeft <= 0 || busy;
+                    const disabled =
+                      isLeader || nextBid > t.maxBidAllowed || exceedsCatMax || t.slotsLeft <= 0 || busy;
                     return (
                       <button
                         key={t._id}
@@ -852,7 +858,7 @@ export const AuctioneerPage: React.FC = () => {
                   onClick={() =>
                     setCategoriesForm([
                       ...categoriesForm,
-                      { name: 'New Category', basePrice: 5000, sortOrder: categoriesForm.length + 1 },
+                      { name: 'New Category', basePrice: 5000, maxBid: 0, sortOrder: categoriesForm.length + 1 },
                     ])
                   }
                   className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold uppercase text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1"
@@ -864,8 +870,9 @@ export const AuctioneerPage: React.FC = () => {
               <div className="space-y-2">
                 <div className="grid grid-cols-12 gap-2 text-[10px] font-bold uppercase text-slate-400 px-1">
                   <span className="col-span-2">Order</span>
-                  <span className="col-span-5">Category</span>
-                  <span className="col-span-4">Base Price ({currency})</span>
+                  <span className="col-span-3">Category</span>
+                  <span className="col-span-3">Base ({currency})</span>
+                  <span className="col-span-3">Max Bid (0=No Cap)</span>
                   <span className="col-span-1" />
                 </div>
                 {categoriesForm.map((cat, idx) => (
@@ -879,7 +886,7 @@ export const AuctioneerPage: React.FC = () => {
                         setCategoriesForm(next);
                       }}
                       placeholder="#"
-                      className="col-span-2 px-2.5 py-2 rounded-lg border border-slate-300 text-sm font-mono text-center"
+                      className="col-span-2 px-2 py-2 rounded-lg border border-slate-300 text-sm font-mono text-center"
                     />
                     <input
                       type="text"
@@ -889,8 +896,8 @@ export const AuctioneerPage: React.FC = () => {
                         next[idx] = { ...cat, name: e.target.value };
                         setCategoriesForm(next);
                       }}
-                      placeholder="Category Name"
-                      className="col-span-5 px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                      placeholder="Category"
+                      className="col-span-3 px-2.5 py-2 rounded-lg border border-slate-300 text-sm"
                     />
                     <input
                       type="number"
@@ -900,8 +907,19 @@ export const AuctioneerPage: React.FC = () => {
                         next[idx] = { ...cat, basePrice: Number(e.target.value) };
                         setCategoriesForm(next);
                       }}
-                      placeholder="Base Price"
-                      className="col-span-4 px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono"
+                      placeholder="Base"
+                      className="col-span-3 px-2.5 py-2 rounded-lg border border-slate-300 text-sm font-mono"
+                    />
+                    <input
+                      type="number"
+                      value={cat.maxBid ?? 0}
+                      onChange={(e) => {
+                        const next = [...categoriesForm];
+                        next[idx] = { ...cat, maxBid: Number(e.target.value) };
+                        setCategoriesForm(next);
+                      }}
+                      placeholder="0 = No Cap"
+                      className="col-span-3 px-2.5 py-2 rounded-lg border border-slate-300 text-sm font-mono"
                     />
                     <button
                       type="button"

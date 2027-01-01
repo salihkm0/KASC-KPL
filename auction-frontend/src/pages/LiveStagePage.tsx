@@ -20,6 +20,10 @@ export const LiveStagePage: React.FC = () => {
   const current = settings.currentPlayer;
   const highest = settings.highestBidder;
   const recentSold = players.filter((p) => p.status === 'Sold').slice(-6).reverse();
+  const currentCatRule = current
+    ? (settings.categories || []).find((c) => c.name.toLowerCase() === current.category.toLowerCase())
+    : null;
+  const categoryMaxBid = currentCatRule?.maxBid && currentCatRule.maxBid > 0 ? currentCatRule.maxBid : 0;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
@@ -107,6 +111,14 @@ export const LiveStagePage: React.FC = () => {
                     <span className="font-mono font-bold text-white">
                       {formatMoney(current.basePrice, currency)}
                     </span>
+                    {categoryMaxBid > 0 && (
+                      <>
+                        {' '}• Max Bid:{' '}
+                        <span className="font-mono font-bold text-amber-300">
+                          {formatMoney(categoryMaxBid, currency)}
+                        </span>
+                      </>
+                    )}
                   </p>
                 </div>
 
