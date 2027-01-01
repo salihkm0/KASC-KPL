@@ -13,7 +13,7 @@ const auctionPlayerSchema = new mongoose.Schema(
     age: { type: Number },
     category: {
       type: String,
-      enum: ['Marquee', 'Icon', 'Category A', 'Category B', 'Uncapped'],
+      trim: true,
       default: 'Category A',
     },
     basePrice: { type: Number, required: true, default: 5000, min: 0 },

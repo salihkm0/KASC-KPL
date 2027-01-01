@@ -15,7 +15,7 @@ export interface AuctionPlayer {
   photo?: string;
   position: 'GK' | 'DEF' | 'MID' | 'FWD';
   age?: number;
-  category: 'Marquee' | 'Icon' | 'Category A' | 'Category B' | 'Uncapped';
+  category: string;
   basePrice: number;
   soldPrice: number;
   status: 'Upcoming' | 'Live' | 'Sold' | 'Unsold';
@@ -53,6 +53,11 @@ export interface AuctionBid {
   createdAt: string;
 }
 
+export interface AuctionCategory {
+  name: string;
+  basePrice: number;
+}
+
 export interface AuctionSettings {
   _id?: string;
   title: string;
@@ -60,6 +65,7 @@ export interface AuctionSettings {
   defaultPurse: number;
   maxSquadSize: number;
   defaultBasePrice: number;
+  categories?: AuctionCategory[];
   bidIncrements: number[];
   timerSeconds: number;
   status: 'Idle' | 'Live' | 'Paused' | 'Completed';

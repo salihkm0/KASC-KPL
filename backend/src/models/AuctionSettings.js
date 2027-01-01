@@ -7,6 +7,21 @@ const auctionSettingsSchema = new mongoose.Schema(
     defaultPurse: { type: Number, default: 100000, min: 1000 },
     maxSquadSize: { type: Number, default: 7, min: 1, max: 30 },
     defaultBasePrice: { type: Number, default: 5000, min: 0 },
+    categories: {
+      type: [
+        {
+          name: { type: String, required: true, trim: true },
+          basePrice: { type: Number, required: true, min: 0 },
+        },
+      ],
+      default: [
+        { name: 'Marquee', basePrice: 15000 },
+        { name: 'Icon', basePrice: 10000 },
+        { name: 'Category A', basePrice: 7000 },
+        { name: 'Category B', basePrice: 5000 },
+        { name: 'Uncapped', basePrice: 3000 },
+      ],
+    },
     bidIncrements: { type: [Number], default: [1000, 2000, 5000, 10000] },
     timerSeconds: { type: Number, default: 30, min: 0, max: 300 },
     status: {

@@ -9,18 +9,21 @@ export const PlayersPage: React.FC = () => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [posFilter, setPosFilter] = useState('ALL');
+  const [catFilter, setCatFilter] = useState('ALL');
 
   const currency = state?.settings?.currencySymbol || '₹';
+  const categories = state?.settings?.categories || [];
 
   const filtered = useMemo(() => {
     const list = state?.players || [];
     return list.filter((p) => {
       if (statusFilter !== 'ALL' && p.status !== statusFilter) return false;
       if (posFilter !== 'ALL' && p.position !== posFilter) return false;
+      if (catFilter !== 'ALL' && p.category !== catFilter) return false;
       if (search && !p.fullName.toLowerCase().includes(search.toLowerCase())) return false;
       return true;
     });
-  }, [state?.players, statusFilter, posFilter, search]);
+  }, [state?.players, statusFilter, posFilter, catFilter, search]);
 
   if (loading || !state) {
     return (
@@ -48,9 +51,21 @@ export const PlayersPage: React.FC = () => {
               placeholder="Search player..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 pr-3 py-2 rounded-lg bg-white border border-slate-200 text-sm w-48"
+              className="pl-9 pr-3 py-2 rounded-lg bg-white border border-slate-200 text-sm w-44"
             />
           </div>
+          <select
+            value={catFilter}
+            onChange={(e) => setCatFilter(e.target.value)}
+            className="px-3 py-2 rounded-lg bg-white border border-slate-200 text-sm"
+          >
+            <option value="ALL">All Categories</option>
+            {categories.map((c) => (
+              <option key={c.name} value={c.name}>
+                {c.name} ({formatMoney(c.basePrice, currency)})
+              </option>
+            ))}
+          </select>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
@@ -75,6 +90,36 @@ export const PlayersPage: React.FC = () => {
           </select>
         </div>
       </div>
+
+      {/* Category Base Price Pills */}
+      {categories.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => setCatFilter('ALL')}
+            className={`px-3 py-1.5 rounded-full text-xs font-bold transition ${
+              catFilter === 'ALL'
+                ? 'bg-slate-900 text-white'
+                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            All Categories
+          </button>
+          {categories.map((c) => (
+            <button
+              key={c.name}
+              onClick={() => setCatFilter(catFilter === c.name ? 'ALL' : c.name)}
+              className={`px-3 py-1.5 rounded-full text-xs font-bold transition inline-flex items-center gap-1.5 ${
+                catFilter === c.name
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              <span>{c.name}</span>
+              <span className="font-mono opacity-80">• {formatMoney(c.basePrice, currency)}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {filtered.map((p) => (

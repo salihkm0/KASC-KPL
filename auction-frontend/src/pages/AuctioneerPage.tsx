@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { useAuction } from '../context/AuctionContext';
 import { apiFetch, formatMoney, getImageUrl } from '../lib/api';
-import { AuctionState, AuctionTeam } from '../types';
+import { AuctionCategory, AuctionState, AuctionTeam } from '../types';
 import { TeamBadge } from '../components/TeamBadge';
 
 const ADMIN_TOKEN_KEY = 'kpl_auction_admin_token';
@@ -56,6 +56,8 @@ export const AuctioneerPage: React.FC = () => {
     timerSeconds: '30',
     bidIncrements: '1000, 2000, 5000, 10000',
   });
+  const [categoriesForm, setCategoriesForm] = useState<AuctionCategory[]>([]);
+  const [syncCategoryPrices, setSyncCategoryPrices] = useState(true);
   const [resetText, setResetText] = useState('');
   const [showResetModal, setShowResetModal] = useState(false);
 
@@ -70,6 +72,17 @@ export const AuctioneerPage: React.FC = () => {
         timerSeconds: String(state.settings.timerSeconds ?? 30),
         bidIncrements: (state.settings.bidIncrements || [1000, 2000, 5000, 10000]).join(', '),
       });
+      setCategoriesForm(
+        state.settings.categories?.length
+          ? state.settings.categories
+          : [
+              { name: 'Marquee', basePrice: 15000 },
+              { name: 'Icon', basePrice: 10000 },
+              { name: 'Category A', basePrice: 7000 },
+              { name: 'Category B', basePrice: 5000 },
+              { name: 'Uncapped', basePrice: 3000 },
+            ]
+      );
       if (state.settings.bidIncrements?.length) {
         setBidIncrement(state.settings.bidIncrements[0]);
       }
@@ -215,10 +228,16 @@ export const AuctioneerPage: React.FC = () => {
           defaultBasePrice: Number(settingsForm.defaultBasePrice),
           timerSeconds: Number(settingsForm.timerSeconds),
           bidIncrements: increments,
+          categories: categoriesForm,
+          syncCategoryPrices,
         }),
       });
       setStateDirect(next);
-      toast.success('Auction settings saved');
+      toast.success(
+        syncCategoryPrices
+          ? 'Settings saved & category base prices applied to upcoming players'
+          : 'Auction settings saved'
+      );
     } catch (err: any) {
       toast.error(err.message || 'Save failed');
     }
@@ -539,14 +558,24 @@ export const AuctioneerPage: React.FC = () => {
               </select>
               <select
                 value={newPlayer.category}
-                onChange={(e) => setNewPlayer({ ...newPlayer, category: e.target.value })}
+                onChange={(e) => {
+                  const catName = e.target.value;
+                  const found = (settings.categories || []).find((c) => c.name === catName);
+                  setNewPlayer({
+                    ...newPlayer,
+                    category: catName,
+                    basePrice: found ? String(found.basePrice) : newPlayer.basePrice,
+                  });
+                }}
                 className="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"
               >
-                <option value="Marquee">Marquee</option>
-                <option value="Icon">Icon</option>
-                <option value="Category A">Category A</option>
-                <option value="Category B">Category B</option>
-                <option value="Uncapped">Uncapped</option>
+                {(settings.categories?.length ? settings.categories : [{ name: 'Category A', basePrice: 5000 }]).map(
+                  (c) => (
+                    <option key={c.name} value={c.name}>
+                      {c.name} ({formatMoney(c.basePrice, currency)})
+                    </option>
+                  )
+                )}
               </select>
               <input
                 type="number"
@@ -591,7 +620,37 @@ export const AuctioneerPage: React.FC = () => {
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                  {(p.status === 'Upcoming' || p.status === 'Unsold') && (
+                    <select
+                      value={p.category}
+                      onChange={async (e) => {
+                        const catName = e.target.value;
+                        const found = (settings.categories || []).find((c) => c.name === catName);
+                        try {
+                          const next = await apiFetch<AuctionState>(`/auction/players/${p._id}`, {
+                            method: 'PUT',
+                            tokenKey: ADMIN_TOKEN_KEY,
+                            body: JSON.stringify({
+                              category: catName,
+                              basePrice: found ? found.basePrice : p.basePrice,
+                            }),
+                          });
+                          setStateDirect(next);
+                          toast.success(`Updated ${p.fullName} → ${catName}`);
+                        } catch (err: any) {
+                          toast.error(err.message || 'Update failed');
+                        }
+                      }}
+                      className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs text-slate-700"
+                    >
+                      {(settings.categories || []).map((c) => (
+                        <option key={c.name} value={c.name}>
+                          {c.name} ({formatMoney(c.basePrice, currency)})
+                        </option>
+                      ))}
+                    </select>
+                  )}
                   <span className="text-xs font-bold text-slate-700">
                     {p.status === 'Sold'
                       ? `${p.soldTo?.team?.shortName} (${formatMoney(p.soldPrice, currency)})`
@@ -757,6 +816,74 @@ export const AuctioneerPage: React.FC = () => {
                 />
               </div>
             </div>
+
+            {/* Categories & Base Prices */}
+            <div className="pt-4 border-t border-slate-100 space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="font-display text-lg font-extrabold uppercase text-slate-900">
+                    Categories &amp; Base Prices
+                  </h3>
+                  <p className="text-xs text-slate-500">Set the base price ({currency}) for each player category.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCategoriesForm([...categoriesForm, { name: 'New Category', basePrice: 5000 }])
+                  }
+                  className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold uppercase text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add Category
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                {categoriesForm.map((cat, idx) => (
+                  <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+                    <input
+                      type="text"
+                      value={cat.name}
+                      onChange={(e) => {
+                        const next = [...categoriesForm];
+                        next[idx] = { ...cat, name: e.target.value };
+                        setCategoriesForm(next);
+                      }}
+                      placeholder="Category Name"
+                      className="col-span-6 px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                    />
+                    <input
+                      type="number"
+                      value={cat.basePrice}
+                      onChange={(e) => {
+                        const next = [...categoriesForm];
+                        next[idx] = { ...cat, basePrice: Number(e.target.value) };
+                        setCategoriesForm(next);
+                      }}
+                      placeholder="Base Price"
+                      className="col-span-5 px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setCategoriesForm(categoriesForm.filter((_, i) => i !== idx))}
+                      className="col-span-1 p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex justify-center"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <label className="flex items-center gap-2 text-xs text-slate-700 pt-1">
+                <input
+                  type="checkbox"
+                  checked={syncCategoryPrices}
+                  onChange={(e) => setSyncCategoryPrices(e.target.checked)}
+                  className="rounded border-slate-300"
+                />
+                Apply updated category base prices to all Upcoming &amp; Unsold players
+              </label>
+            </div>
+
             <button
               type="submit"
               className="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold uppercase inline-flex items-center gap-1.5"

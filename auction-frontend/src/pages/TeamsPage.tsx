@@ -46,9 +46,15 @@ export const TeamsPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="px-5 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between text-xs text-slate-600">
+            <div className="px-5 py-3 bg-slate-50 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
               <span>
                 Squad: <strong>{t.squadCount}</strong> / {t.maxPlayers}
+              </span>
+              <span className="font-mono text-[11px] text-slate-500">
+                GK:{t.squad.filter((p) => p.position === 'GK').length} • DEF:
+                {t.squad.filter((p) => p.position === 'DEF').length} • MID:
+                {t.squad.filter((p) => p.position === 'MID').length} • FWD:
+                {t.squad.filter((p) => p.position === 'FWD').length}
               </span>
               <span>
                 Spent: <strong className="font-mono">{formatMoney(t.spent, currency)}</strong>

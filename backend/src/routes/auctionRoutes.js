@@ -319,12 +319,21 @@ router.get('/admin/teams', async (_req, res, next) => {
   }
 });
 
-// Admin: Update Auction Settings
+// Admin: Update Auction Settings (including Categories & Base Prices)
 router.put('/settings', async (req, res, next) => {
   try {
     const settings = await getOrCreateSettings();
-    const { title, currencySymbol, defaultPurse, maxSquadSize, defaultBasePrice, bidIncrements, timerSeconds } =
-      req.body;
+    const {
+      title,
+      currencySymbol,
+      defaultPurse,
+      maxSquadSize,
+      defaultBasePrice,
+      bidIncrements,
+      timerSeconds,
+      categories,
+      syncCategoryPrices,
+    } = req.body;
 
     if (title !== undefined) settings.title = title;
     if (currencySymbol !== undefined) settings.currencySymbol = currencySymbol;
@@ -333,8 +342,26 @@ router.put('/settings', async (req, res, next) => {
     if (defaultBasePrice !== undefined) settings.defaultBasePrice = Number(defaultBasePrice);
     if (Array.isArray(bidIncrements)) settings.bidIncrements = bidIncrements.map(Number).filter((n) => n > 0);
     if (timerSeconds !== undefined) settings.timerSeconds = Number(timerSeconds);
+    if (Array.isArray(categories)) {
+      settings.categories = categories
+        .filter((c) => c && String(c.name || '').trim())
+        .map((c) => ({
+          name: String(c.name).trim(),
+          basePrice: Math.max(0, Number(c.basePrice) || 0),
+        }));
+    }
 
     await settings.save();
+
+    if (syncCategoryPrices && Array.isArray(settings.categories)) {
+      for (const cat of settings.categories) {
+        await AuctionPlayer.updateMany(
+          { status: { $in: ['Upcoming', 'Unsold'] }, category: cat.name },
+          { $set: { basePrice: cat.basePrice } }
+        );
+      }
+    }
+
     const state = await broadcastState(req);
     res.json(state);
   } catch (err) {
@@ -369,18 +396,23 @@ router.post('/import-kpl', async (_req, res, next) => {
 
     let playersCreated = 0;
     const existingCount = await AuctionPlayer.countDocuments();
+    const categoryPriceMap = new Map(
+      (settings.categories || []).map((c) => [String(c.name).toLowerCase(), Number(c.basePrice)])
+    );
     for (let i = 0; i < kplPlayers.length; i++) {
       const kp = kplPlayers[i];
       const exists = await AuctionPlayer.findOne({ player: kp._id });
       if (!exists) {
+        const catName = kp.isCaptain ? 'Icon' : 'Category A';
+        const catPrice = categoryPriceMap.get(catName.toLowerCase()) ?? settings.defaultBasePrice;
         await AuctionPlayer.create({
           player: kp._id,
           fullName: kp.fullName,
           photo: kp.photo || '',
           position: kp.position || 'MID',
           age: kp.age,
-          category: kp.isCaptain ? 'Icon' : 'Category A',
-          basePrice: settings.defaultBasePrice,
+          category: catName,
+          basePrice: catPrice,
           status: 'Upcoming',
           order: existingCount + playersCreated + 1,
         });
