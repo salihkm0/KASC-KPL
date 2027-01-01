@@ -14,7 +14,7 @@ import { getTournamentOverview } from '../services/tournamentService.js';
 import { getCached } from '../services/cacheService.js';
 
 const router = express.Router();
-const CACHE_TTL = 20_000; // 20s in-memory cache, invalidated on admin writes
+const CACHE_TTL = 60_000; // 60s in-memory cache, invalidated immediately on admin writes
 
 // Public safe player projection (never expose phone or address)
 const PUBLIC_PLAYER_SELECT = '-phone -address';
@@ -92,8 +92,10 @@ router.get('/home', async (_req, res, next) => {
 // Settings & Metadata
 router.get('/settings', async (_req, res, next) => {
   try {
-    const settings = await TournamentSettings.findOne().lean();
-    res.json(settings || {});
+    const settings = await getCached('public:settings', CACHE_TTL, async () => {
+      return (await TournamentSettings.findOne().lean()) || {};
+    });
+    res.json(settings);
   } catch (err) {
     next(err);
   }
@@ -102,39 +104,41 @@ router.get('/settings', async (_req, res, next) => {
 // Teams (Public)
 router.get('/teams', async (_req, res, next) => {
   try {
-    const [teams, players, teamStats] = await Promise.all([
-      Team.find({ isActive: true })
-        .populate('captain', 'fullName jerseyNumber slug')
-        .sort({ name: 1 })
-        .lean(),
-      Player.find({ isActive: true }).select('team').lean(),
-      TeamStatistics.find().lean(),
-    ]);
+    const enriched = await getCached('public:teams', CACHE_TTL, async () => {
+      const [teams, players, teamStats] = await Promise.all([
+        Team.find({ isActive: true })
+          .populate('captain', 'fullName jerseyNumber slug')
+          .sort({ name: 1 })
+          .lean(),
+        Player.find({ isActive: true }).select('team').lean(),
+        TeamStatistics.find().lean(),
+      ]);
 
-    const playerCountMap = new Map();
-    for (const p of players) {
-      const tid = String(p.team);
-      playerCountMap.set(tid, (playerCountMap.get(tid) || 0) + 1);
-    }
+      const playerCountMap = new Map();
+      for (const p of players) {
+        const tid = String(p.team);
+        playerCountMap.set(tid, (playerCountMap.get(tid) || 0) + 1);
+      }
 
-    const statsMap = new Map(teamStats.map((s) => [String(s.team), s]));
+      const statsMap = new Map(teamStats.map((s) => [String(s.team), s]));
 
-    const enriched = teams.map((t) => {
-      const st = statsMap.get(String(t._id)) || {};
-      return {
-        ...t,
-        playerCount: playerCountMap.get(String(t._id)) || 0,
-        stats: {
-          played: st.played || 0,
-          won: st.won || 0,
-          drawn: st.drawn || 0,
-          lost: st.lost || 0,
-          goalsFor: st.goalsFor || 0,
-          goalsAgainst: st.goalsAgainst || 0,
-          goalDifference: st.goalDifference || 0,
-          points: st.points || 0,
-        },
-      };
+      return teams.map((t) => {
+        const st = statsMap.get(String(t._id)) || {};
+        return {
+          ...t,
+          playerCount: playerCountMap.get(String(t._id)) || 0,
+          stats: {
+            played: st.played || 0,
+            won: st.won || 0,
+            drawn: st.drawn || 0,
+            lost: st.lost || 0,
+            goalsFor: st.goalsFor || 0,
+            goalsAgainst: st.goalsAgainst || 0,
+            goalDifference: st.goalDifference || 0,
+            points: st.points || 0,
+          },
+        };
+      });
     });
 
     res.json(enriched);
@@ -304,22 +308,25 @@ router.get('/players/:slug', async (req, res, next) => {
 router.get('/matches', async (req, res, next) => {
   try {
     const { status, matchday, team, date, stage } = req.query;
-    const filter = {};
-    if (status) filter.status = status;
-    if (stage) filter.stage = stage;
-    if (matchday) filter.matchday = Number(matchday);
-    if (team) filter.$or = [{ homeTeam: team }, { awayTeam: team }];
-    if (date) {
-      const start = new Date(date);
-      const end = new Date(date);
-      end.setDate(end.getDate() + 1);
-      filter.matchDate = { $gte: start, $lt: end };
-    }
+    const cacheKey = `public:matches:${status || ''}:${matchday || ''}:${team || ''}:${date || ''}:${stage || ''}`;
+    const matches = await getCached(cacheKey, CACHE_TTL, async () => {
+      const filter = {};
+      if (status) filter.status = status;
+      if (stage) filter.stage = stage;
+      if (matchday) filter.matchday = Number(matchday);
+      if (team) filter.$or = [{ homeTeam: team }, { awayTeam: team }];
+      if (date) {
+        const start = new Date(date);
+        const end = new Date(date);
+        end.setDate(end.getDate() + 1);
+        filter.matchDate = { $gte: start, $lt: end };
+      }
 
-    const matches = await Match.find(filter)
-      .populate('homeTeam awayTeam byeTeam winner', 'name shortName slug logo primaryColor')
-      .sort({ matchday: 1, matchNumber: 1 })
-      .lean();
+      return Match.find(filter)
+        .populate('homeTeam awayTeam byeTeam winner', 'name shortName slug logo primaryColor')
+        .sort({ matchday: 1, matchNumber: 1 })
+        .lean();
+    });
 
     res.json(matches);
   } catch (err) {
@@ -330,7 +337,9 @@ router.get('/matches', async (req, res, next) => {
 // Tournament Bracket & Qualification Overview
 router.get('/tournament-overview', async (_req, res, next) => {
   try {
-    const overview = await getTournamentOverview();
+    const overview = await getCached('public:tournament-overview', CACHE_TTL, () =>
+      getTournamentOverview()
+    );
     res.json(overview);
   } catch (err) {
     next(err);
@@ -340,31 +349,33 @@ router.get('/tournament-overview', async (_req, res, next) => {
 // Results (only published Full Time matches)
 router.get('/results', async (_req, res, next) => {
   try {
-    const matches = await Match.find({ status: 'Full Time', isResultPublished: true })
-      .populate('homeTeam awayTeam', 'name shortName slug logo primaryColor')
-      .populate('manOfTheMatch', 'fullName slug photo jerseyNumber')
-      .sort({ matchDate: -1 })
-      .lean();
+    const enriched = await getCached('public:results', CACHE_TTL, async () => {
+      const matches = await Match.find({ status: 'Full Time', isResultPublished: true })
+        .populate('homeTeam awayTeam', 'name shortName slug logo primaryColor')
+        .populate('manOfTheMatch', 'fullName slug photo jerseyNumber')
+        .sort({ matchDate: -1 })
+        .lean();
 
-    const matchIds = matches.map((m) => m._id);
-    const goalEvents = await MatchEvent.find({
-      match: { $in: matchIds },
-      type: { $in: ['goal', 'penalty_goal', 'own_goal'] },
-    })
-      .populate('player', 'fullName slug jerseyNumber')
-      .lean();
+      const matchIds = matches.map((m) => m._id);
+      const goalEvents = await MatchEvent.find({
+        match: { $in: matchIds },
+        type: { $in: ['goal', 'penalty_goal', 'own_goal'] },
+      })
+        .populate('player', 'fullName slug jerseyNumber')
+        .lean();
 
-    const goalsByMatch = new Map();
-    for (const ev of goalEvents) {
-      const key = String(ev.match);
-      if (!goalsByMatch.has(key)) goalsByMatch.set(key, []);
-      goalsByMatch.get(key).push(ev);
-    }
+      const goalsByMatch = new Map();
+      for (const ev of goalEvents) {
+        const key = String(ev.match);
+        if (!goalsByMatch.has(key)) goalsByMatch.set(key, []);
+        goalsByMatch.get(key).push(ev);
+      }
 
-    const enriched = matches.map((m) => ({
-      ...m,
-      goalScorers: goalsByMatch.get(String(m._id)) || [],
-    }));
+      return matches.map((m) => ({
+        ...m,
+        goalScorers: goalsByMatch.get(String(m._id)) || [],
+      }));
+    });
 
     res.json(enriched);
   } catch (err) {
@@ -412,7 +423,7 @@ router.get('/matches/:id', async (req, res, next) => {
 // Points Table / Standings
 router.get('/standings', async (_req, res, next) => {
   try {
-    const standings = await getStandingsTable();
+    const standings = await getCached('public:standings', CACHE_TTL, () => getStandingsTable());
     res.json(standings);
   } catch (err) {
     next(err);
@@ -422,74 +433,78 @@ router.get('/standings', async (_req, res, next) => {
 // Tournament Statistics
 router.get('/statistics', async (_req, res, next) => {
   try {
-    const [playerStats, teamStats, publishedMatchesCount, allGoalsAgg] = await Promise.all([
-      PlayerStatistics.find()
-        .populate('player', 'fullName slug photo position jerseyNumber')
-        .populate('team', 'name shortName slug logo primaryColor')
-        .lean(),
-      TeamStatistics.find()
-        .populate({ path: 'team', match: { isActive: true }, select: 'name shortName slug logo primaryColor' })
-        .lean(),
-      Match.countDocuments({ status: 'Full Time', isResultPublished: true }),
-      Match.aggregate([
-        { $match: { status: 'Full Time', isResultPublished: true } },
-        { $group: { _id: null, totalGoals: { $sum: { $add: ['$homeScore', '$awayScore'] } } } },
-      ]),
-    ]);
+    const statsPayload = await getCached('public:statistics', CACHE_TTL, async () => {
+      const [playerStats, teamStats, publishedMatchesCount, allGoalsAgg] = await Promise.all([
+        PlayerStatistics.find()
+          .populate('player', 'fullName slug photo position jerseyNumber')
+          .populate('team', 'name shortName slug logo primaryColor')
+          .lean(),
+        TeamStatistics.find()
+          .populate({ path: 'team', match: { isActive: true }, select: 'name shortName slug logo primaryColor' })
+          .lean(),
+        Match.countDocuments({ status: 'Full Time', isResultPublished: true }),
+        Match.aggregate([
+          { $match: { status: 'Full Time', isResultPublished: true } },
+          { $group: { _id: null, totalGoals: { $sum: { $add: ['$homeScore', '$awayScore'] } } } },
+        ]),
+      ]);
 
-    const validTeams = teamStats.filter((t) => t.team);
-    const totalGoals = allGoalsAgg[0]?.totalGoals || 0;
+      const validTeams = teamStats.filter((t) => t.team);
+      const totalGoals = allGoalsAgg[0]?.totalGoals || 0;
 
-    const topScorers = [...playerStats]
-      .filter((s) => s.goals > 0)
-      .sort((a, b) => b.goals - a.goals || a.appearances - b.appearances)
-      .slice(0, 10);
+      const topScorers = [...playerStats]
+        .filter((s) => s.goals > 0)
+        .sort((a, b) => b.goals - a.goals || a.appearances - b.appearances)
+        .slice(0, 10);
 
-    const topAssists = [...playerStats]
-      .filter((s) => s.assists > 0)
-      .sort((a, b) => b.assists - a.assists || a.appearances - b.appearances)
-      .slice(0, 10);
+      const topAssists = [...playerStats]
+        .filter((s) => s.assists > 0)
+        .sort((a, b) => b.assists - a.assists || a.appearances - b.appearances)
+        .slice(0, 10);
 
-    const mostAppearances = [...playerStats]
-      .filter((s) => s.appearances > 0)
-      .sort((a, b) => b.appearances - a.appearances)
-      .slice(0, 10);
+      const mostAppearances = [...playerStats]
+        .filter((s) => s.appearances > 0)
+        .sort((a, b) => b.appearances - a.appearances)
+        .slice(0, 10);
 
-    const mostCleanSheets = [...playerStats]
-      .filter((s) => s.player?.position === 'GK' && s.cleanSheets > 0)
-      .sort((a, b) => b.cleanSheets - a.cleanSheets)
-      .slice(0, 10);
+      const mostCleanSheets = [...playerStats]
+        .filter((s) => s.player?.position === 'GK' && s.cleanSheets > 0)
+        .sort((a, b) => b.cleanSheets - a.cleanSheets)
+        .slice(0, 10);
 
-    const mostYellowCards = [...playerStats]
-      .filter((s) => s.yellowCards > 0)
-      .sort((a, b) => b.yellowCards - a.yellowCards)
-      .slice(0, 10);
+      const mostYellowCards = [...playerStats]
+        .filter((s) => s.yellowCards > 0)
+        .sort((a, b) => b.yellowCards - a.yellowCards)
+        .slice(0, 10);
 
-    const mostRedCards = [...playerStats]
-      .filter((s) => s.redCards > 0)
-      .sort((a, b) => b.redCards - a.redCards)
-      .slice(0, 10);
+      const mostRedCards = [...playerStats]
+        .filter((s) => s.redCards > 0)
+        .sort((a, b) => b.redCards - a.redCards)
+        .slice(0, 10);
 
-    const bestAttack = [...validTeams].sort((a, b) => b.goalsFor - a.goalsFor);
-    const bestDefence = [...validTeams]
-      .filter((t) => t.played > 0)
-      .sort((a, b) => a.goalsAgainst - b.goalsAgainst || b.cleanSheets - a.cleanSheets);
+      const bestAttack = [...validTeams].sort((a, b) => b.goalsFor - a.goalsFor);
+      const bestDefence = [...validTeams]
+        .filter((t) => t.played > 0)
+        .sort((a, b) => a.goalsAgainst - b.goalsAgainst || b.cleanSheets - a.cleanSheets);
 
-    res.json({
-      summary: {
-        totalMatchesPlayed: publishedMatchesCount,
-        totalGoalsScored: totalGoals,
-        avgGoalsPerMatch: publishedMatchesCount > 0 ? Number((totalGoals / publishedMatchesCount).toFixed(2)) : 0,
-      },
-      topScorers,
-      topAssists,
-      mostAppearances,
-      mostCleanSheets,
-      mostYellowCards,
-      mostRedCards,
-      bestAttack,
-      bestDefence,
+      return {
+        summary: {
+          totalMatchesPlayed: publishedMatchesCount,
+          totalGoalsScored: totalGoals,
+          avgGoalsPerMatch: publishedMatchesCount > 0 ? Number((totalGoals / publishedMatchesCount).toFixed(2)) : 0,
+        },
+        topScorers,
+        topAssists,
+        mostAppearances,
+        mostCleanSheets,
+        mostYellowCards,
+        mostRedCards,
+        bestAttack,
+        bestDefence,
+      };
     });
+
+    res.json(statsPayload);
   } catch (err) {
     next(err);
   }

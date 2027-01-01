@@ -5,6 +5,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import cors from 'cors';
 import helmet from 'helmet';
+import compression from 'compression';
 import { Server as SocketIOServer } from 'socket.io';
 
 import { connectDB } from './config/db.js';
@@ -48,6 +49,7 @@ app.set('io', io);
 initMatchSocket(io);
 
 // Security & Middleware
+app.use(compression());
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(
   cors({
