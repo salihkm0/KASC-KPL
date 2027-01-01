@@ -7,6 +7,7 @@ import {
   Pause,
   Play,
   Plus,
+  Projector,
   RefreshCw,
   RotateCcw,
   Save,
@@ -19,6 +20,7 @@ import { useAuction } from '../context/AuctionContext';
 import { apiFetch, formatMoney, getImageUrl } from '../lib/api';
 import { AuctionCategory, AuctionState, AuctionTeam } from '../types';
 import { TeamBadge } from '../components/TeamBadge';
+import { HammerCelebration } from '../components/HammerCelebration';
 
 const ADMIN_TOKEN_KEY = 'kpl_auction_admin_token';
 
@@ -293,17 +295,30 @@ export const AuctioneerPage: React.FC = () => {
   const increments = settings.bidIncrements?.length ? settings.bidIncrements : [1000, 2000, 5000, 10000];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">Control Room</p>
-          <h1 className="font-display text-3xl font-extrabold uppercase text-slate-900">
-            Auctioneer Console
-          </h1>
-        </div>
+    <div className="min-h-screen bg-slate-50">
+      <HammerCelebration />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <img src="/kasc-logo.jpg" alt="KPL" className="w-10 h-10 rounded-full object-cover border border-slate-200" />
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">Admin Control Room</p>
+              <h1 className="font-display text-3xl font-extrabold uppercase text-slate-900">
+                Auctioneer Console
+              </h1>
+            </div>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {(['live', 'players', 'teams', 'settings'] as const).map((t) => (
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href="/projector"
+              target="_blank"
+              rel="noreferrer"
+              className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5"
+            >
+              <Projector className="w-3.5 h-3.5" /> Projector Screen
+            </a>
+            {(['live', 'players', 'teams', 'settings'] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -1029,6 +1044,7 @@ export const AuctioneerPage: React.FC = () => {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };

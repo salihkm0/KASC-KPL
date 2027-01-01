@@ -102,6 +102,14 @@ export const LiveStagePage: React.FC = () => {
                     <span className="px-2.5 py-0.5 rounded bg-white/10 text-slate-200 text-xs font-bold uppercase">
                       {current.category}
                     </span>
+                    {current.age && (
+                      <span className="px-2.5 py-0.5 rounded bg-white/10 text-slate-200 text-xs font-bold">
+                        Age {current.age}
+                      </span>
+                    )}
+                    <span className="px-2.5 py-0.5 rounded bg-white/10 text-slate-300 font-mono text-xs font-bold">
+                      Lot #{current.order}
+                    </span>
                   </div>
                   <h1 className="font-display text-4xl sm:text-5xl font-extrabold uppercase tracking-tight">
                     {current.fullName}

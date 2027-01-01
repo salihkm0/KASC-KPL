@@ -5,6 +5,7 @@ import { useAuction } from '../context/AuctionContext';
 import { apiFetch, formatMoney, getImageUrl } from '../lib/api';
 import { AuctionState } from '../types';
 import { TeamBadge } from '../components/TeamBadge';
+import { HammerCelebration } from '../components/HammerCelebration';
 
 const MANAGER_TOKEN_KEY = 'kpl_auction_manager_token';
 const MANAGER_TEAM_KEY = 'kpl_auction_manager_team_id';
@@ -150,7 +151,27 @@ export const ManagerBidPage: React.FC = () => {
   const effectiveMaxBid = categoryMaxBid > 0 ? Math.min(myTeam.maxBidAllowed, categoryMaxBid) : myTeam.maxBidAllowed;
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-6 space-y-5">
+    <div className="min-h-screen bg-slate-50">
+      <HammerCelebration />
+      <header className="bg-white border-b border-slate-200">
+        <div className="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <img src="/kasc-logo.jpg" alt="KPL" className="w-7 h-7 rounded-full object-cover" />
+            <span className="font-display text-lg font-extrabold uppercase text-slate-900">
+              KPL Manager Console
+            </span>
+          </div>
+          <a
+            href="/"
+            target="_blank"
+            rel="noreferrer"
+            className="text-xs font-bold uppercase text-emerald-700 hover:underline"
+          >
+            Live Stage ↗
+          </a>
+        </div>
+      </header>
+      <div className="max-w-3xl mx-auto px-4 py-6 space-y-5">
       {/* My Team Purse Header */}
       <div className="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -334,6 +355,7 @@ export const ManagerBidPage: React.FC = () => {
             ))}
           </div>
         )}
+      </div>
       </div>
     </div>
   );
