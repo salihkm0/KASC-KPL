@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import {
+  ChevronDown,
+  ChevronUp,
   Download,
   Gavel,
+  GripVertical,
   LogOut,
   Pause,
   Play,
@@ -59,7 +62,16 @@ export const AuctioneerPage: React.FC = () => {
     bidIncrements: '1000, 2000, 5000, 10000',
   });
   const [categoriesForm, setCategoriesForm] = useState<AuctionCategory[]>([]);
+  const [draggedCatIdx, setDraggedCatIdx] = useState<number | null>(null);
   const [syncCategoryPrices, setSyncCategoryPrices] = useState(true);
+
+  const moveCategory = (fromIdx: number, toIdx: number) => {
+    if (toIdx < 0 || toIdx >= categoriesForm.length || fromIdx === toIdx) return;
+    const next = [...categoriesForm];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    setCategoriesForm(next.map((c, i) => ({ ...c, sortOrder: i + 1 })));
+  };
   const [resetText, setResetText] = useState('');
   const [showResetModal, setShowResetModal] = useState(false);
 
@@ -491,9 +503,22 @@ export const AuctioneerPage: React.FC = () => {
                     );
                     const catMax = catRule?.maxBid && catRule.maxBid > 0 ? catRule.maxBid : 0;
                     const exceedsCatMax = catMax > 0 && nextBid > catMax;
+                    const catMaxPlayers =
+                      catRule?.maxPlayersPerTeam && catRule.maxPlayersPerTeam > 0
+                        ? catRule.maxPlayersPerTeam
+                        : 0;
+                    const teamCatCount = t.squad.filter(
+                      (p) => p.category?.toLowerCase() === current.category.toLowerCase()
+                    ).length;
+                    const catLimitReached = catMaxPlayers > 0 && teamCatCount >= catMaxPlayers;
                     const isLeader = highest?._id === t._id;
                     const disabled =
-                      isLeader || nextBid > t.maxBidAllowed || exceedsCatMax || t.slotsLeft <= 0 || busy;
+                      isLeader ||
+                      nextBid > t.maxBidAllowed ||
+                      exceedsCatMax ||
+                      catLimitReached ||
+                      t.slotsLeft <= 0 ||
+                      busy;
                     return (
                       <button
                         key={t._id}
@@ -512,7 +537,11 @@ export const AuctioneerPage: React.FC = () => {
                           <span className="font-display font-bold uppercase">{t.team?.shortName}</span>
                         </div>
                         <p className="font-mono text-xs font-bold text-amber-300">
-                          {isLeader ? 'LEADING' : formatMoney(nextBid, currency)}
+                          {isLeader
+                            ? 'LEADING'
+                            : catLimitReached
+                            ? `MAX (${teamCatCount}/${catMaxPlayers})`
+                            : formatMoney(nextBid, currency)}
                         </p>
                         <p className="text-[10px] text-slate-400">
                           Rem: {formatMoney(t.remainingPurse, currency)}
@@ -873,7 +902,13 @@ export const AuctioneerPage: React.FC = () => {
                   onClick={() =>
                     setCategoriesForm([
                       ...categoriesForm,
-                      { name: 'New Category', basePrice: 5000, maxBid: 0, sortOrder: categoriesForm.length + 1 },
+                      {
+                        name: 'New Category',
+                        basePrice: 5000,
+                        maxBid: 0,
+                        maxPlayersPerTeam: 0,
+                        sortOrder: categoriesForm.length + 1,
+                      },
                     ])
                   }
                   className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold uppercase text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1"
@@ -886,23 +921,58 @@ export const AuctioneerPage: React.FC = () => {
                 <div className="grid grid-cols-12 gap-2 text-[10px] font-bold uppercase text-slate-400 px-1">
                   <span className="col-span-2">Order</span>
                   <span className="col-span-3">Category</span>
-                  <span className="col-span-3">Base ({currency})</span>
-                  <span className="col-span-3">Max Bid (0=No Cap)</span>
+                  <span className="col-span-2">Base ({currency})</span>
+                  <span className="col-span-2">Max Bid</span>
+                  <span className="col-span-2">Max/Team</span>
                   <span className="col-span-1" />
                 </div>
                 {categoriesForm.map((cat, idx) => (
-                  <div key={idx} className="grid grid-cols-12 gap-2 items-center">
-                    <input
-                      type="number"
-                      value={cat.sortOrder ?? idx + 1}
-                      onChange={(e) => {
-                        const next = [...categoriesForm];
-                        next[idx] = { ...cat, sortOrder: Number(e.target.value) };
-                        setCategoriesForm(next);
-                      }}
-                      placeholder="#"
-                      className="col-span-2 px-2 py-2 rounded-lg border border-slate-300 text-sm font-mono text-center"
-                    />
+                  <div
+                    key={idx}
+                    draggable
+                    onDragStart={() => setDraggedCatIdx(idx)}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={() => {
+                      if (draggedCatIdx !== null) {
+                        moveCategory(draggedCatIdx, idx);
+                        setDraggedCatIdx(null);
+                      }
+                    }}
+                    className={`grid grid-cols-12 gap-2 items-center rounded-xl p-1 transition ${
+                      draggedCatIdx === idx ? 'opacity-50 bg-slate-100' : 'hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="col-span-2 flex items-center gap-1">
+                      <span
+                        className="cursor-grab text-slate-400 hover:text-slate-700 p-1"
+                        title="Drag to reorder"
+                      >
+                        <GripVertical className="w-4 h-4" />
+                      </span>
+                      <span className="font-mono text-xs font-bold text-slate-600 w-4 text-center">
+                        {idx + 1}
+                      </span>
+                      <div className="flex flex-col">
+                        <button
+                          type="button"
+                          onClick={() => moveCategory(idx, idx - 1)}
+                          disabled={idx === 0}
+                          className="text-slate-400 hover:text-slate-800 disabled:opacity-25"
+                          title="Move Up"
+                        >
+                          <ChevronUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveCategory(idx, idx + 1)}
+                          disabled={idx === categoriesForm.length - 1}
+                          className="text-slate-400 hover:text-slate-800 disabled:opacity-25"
+                          title="Move Down"
+                        >
+                          <ChevronDown className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
                     <input
                       type="text"
                       value={cat.name}
@@ -923,7 +993,7 @@ export const AuctioneerPage: React.FC = () => {
                         setCategoriesForm(next);
                       }}
                       placeholder="Base"
-                      className="col-span-3 px-2.5 py-2 rounded-lg border border-slate-300 text-sm font-mono"
+                      className="col-span-2 px-2 py-2 rounded-lg border border-slate-300 text-sm font-mono"
                     />
                     <input
                       type="number"
@@ -933,12 +1003,31 @@ export const AuctioneerPage: React.FC = () => {
                         next[idx] = { ...cat, maxBid: Number(e.target.value) };
                         setCategoriesForm(next);
                       }}
-                      placeholder="0 = No Cap"
-                      className="col-span-3 px-2.5 py-2 rounded-lg border border-slate-300 text-sm font-mono"
+                      placeholder="0=No Cap"
+                      title="Max Bid (0 = No Limit)"
+                      className="col-span-2 px-2 py-2 rounded-lg border border-slate-300 text-sm font-mono"
+                    />
+                    <input
+                      type="number"
+                      value={cat.maxPlayersPerTeam ?? 0}
+                      onChange={(e) => {
+                        const next = [...categoriesForm];
+                        next[idx] = { ...cat, maxPlayersPerTeam: Number(e.target.value) };
+                        setCategoriesForm(next);
+                      }}
+                      placeholder="0=All"
+                      title="Max Players Allowed Per Team (0 = Unlimited)"
+                      className="col-span-2 px-2 py-2 rounded-lg border border-slate-300 text-sm font-mono"
                     />
                     <button
                       type="button"
-                      onClick={() => setCategoriesForm(categoriesForm.filter((_, i) => i !== idx))}
+                      onClick={() =>
+                        setCategoriesForm(
+                          categoriesForm
+                            .filter((_, i) => i !== idx)
+                            .map((c, i) => ({ ...c, sortOrder: i + 1 }))
+                        )
+                      }
                       className="col-span-1 p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex justify-center"
                     >
                       <Trash2 className="w-4 h-4" />

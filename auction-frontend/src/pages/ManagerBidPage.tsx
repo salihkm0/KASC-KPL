@@ -149,6 +149,14 @@ export const ManagerBidPage: React.FC = () => {
     : null;
   const categoryMaxBid = currentCatRule?.maxBid && currentCatRule.maxBid > 0 ? currentCatRule.maxBid : 0;
   const effectiveMaxBid = categoryMaxBid > 0 ? Math.min(myTeam.maxBidAllowed, categoryMaxBid) : myTeam.maxBidAllowed;
+  const catMaxPerTeam =
+    currentCatRule?.maxPlayersPerTeam && currentCatRule.maxPlayersPerTeam > 0
+      ? currentCatRule.maxPlayersPerTeam
+      : 0;
+  const myCatCount = current
+    ? myTeam.squad.filter((p) => p.category?.toLowerCase() === current.category.toLowerCase()).length
+    : 0;
+  const isCategoryLimitReached = catMaxPerTeam > 0 && myCatCount >= catMaxPerTeam;
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -269,6 +277,10 @@ export const ManagerBidPage: React.FC = () => {
           ) : myTeam.slotsLeft <= 0 ? (
             <div className="p-4 rounded-xl bg-rose-500/20 text-center text-sm font-bold text-rose-200">
               Your squad is full ({myTeam.maxPlayers}/{myTeam.maxPlayers}).
+            </div>
+          ) : isCategoryLimitReached ? (
+            <div className="p-4 rounded-xl bg-rose-500/20 border border-rose-400/40 text-center text-sm font-bold text-rose-200">
+              Category limit reached: you already bought {myCatCount}/{catMaxPerTeam} {current.category} player(s).
             </div>
           ) : (
             <div className="space-y-3">

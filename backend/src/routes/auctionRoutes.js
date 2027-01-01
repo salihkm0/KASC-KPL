@@ -283,6 +283,22 @@ const placeBidForTeam = async ({ auctionTeamId, amount, placedBy }) => {
     );
   }
 
+  if (catRule && Number(catRule.maxPlayersPerTeam) > 0) {
+    const catCount = await AuctionPlayer.countDocuments({
+      status: 'Sold',
+      soldTo: team._id,
+      category: player.category,
+    });
+    if (catCount >= Number(catRule.maxPlayersPerTeam)) {
+      throw Object.assign(
+        new Error(
+          `${team.team?.shortName || 'Team'} already reached the ${player.category} limit (${catCount}/${catRule.maxPlayersPerTeam}).`
+        ),
+        { status: 400 }
+      );
+    }
+  }
+
   const soldCount = await AuctionPlayer.countDocuments({ status: 'Sold', soldTo: team._id });
   const maxPlayers = team.maxPlayers || settings.maxSquadSize;
   const slotsLeft = maxPlayers - soldCount;
@@ -386,6 +402,7 @@ router.put('/settings', async (req, res, next) => {
           name: String(c.name).trim(),
           basePrice: Math.max(0, Number(c.basePrice) || 0),
           maxBid: Math.max(0, Number(c.maxBid) || 0),
+          maxPlayersPerTeam: Math.max(0, Number(c.maxPlayersPerTeam) || 0),
           sortOrder: c.sortOrder !== undefined ? Number(c.sortOrder) : idx + 1,
         }))
         .sort((a, b) => a.sortOrder - b.sortOrder);

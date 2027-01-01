@@ -66,6 +66,7 @@ export interface AuctionCategory {
   name: string;
   basePrice: number;
   maxBid?: number;
+  maxPlayersPerTeam?: number;
   sortOrder?: number;
 }
 
