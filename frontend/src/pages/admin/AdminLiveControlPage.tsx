@@ -15,6 +15,7 @@ import {
   Copy,
   Check,
 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { apiFetch } from '../../lib/api';
 import { getSocket } from '../../lib/socket';
 import { Match, MatchEvent, Player } from '../../types';
@@ -33,7 +34,6 @@ export const AdminLiveControlPage: React.FC = () => {
   const [durationInput, setDurationInput] = useState('16');
   const [streamUrlInput, setStreamUrlInput] = useState('');
   const [copiedOverlay, setCopiedOverlay] = useState(false);
-  const [feedback, setFeedback] = useState('');
   const [actionBusy, setActionBusy] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [manualMinute, setManualMinute] = useState(false);
@@ -164,10 +164,9 @@ export const AdminLiveControlPage: React.FC = () => {
         }
       );
       syncMatchState(res.match, res.events || []);
-      setFeedback(`Updated: ${action.replace(/_/g, ' ')}`);
-      setTimeout(() => setFeedback(''), 2500);
+      toast.success(`Updated: ${action.replace(/_/g, ' ')}`);
     } catch (err: any) {
-      setFeedback(err.message || 'Failed to update match');
+      toast.error(err.message || 'Failed to update match');
       loadSelectedMatch(match._id);
     } finally {
       setActionBusy(false);
@@ -191,8 +190,7 @@ export const AdminLiveControlPage: React.FC = () => {
     );
     syncMatchState(res.match, res.events || []);
     setManualMinute(false);
-    setFeedback('Match event recorded & broadcast live!');
-    setTimeout(() => setFeedback(''), 2500);
+    toast.success('Match event recorded & broadcast live!');
   };
 
   const handleDeleteEvent = async (eventId: string) => {
@@ -228,12 +226,6 @@ export const AdminLiveControlPage: React.FC = () => {
           ))}
         </select>
       </div>
-
-      {feedback && (
-        <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
-          {feedback}
-        </div>
-      )}
 
       {match && (
         <>

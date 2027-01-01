@@ -1,5 +1,6 @@
 import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { PublicLayout } from './components/layout/PublicLayout';
 import { AdminLayout } from './components/layout/AdminLayout';
@@ -62,6 +63,17 @@ const AdminFallback = () => (
 export function App() {
   return (
     <AuthProvider>
+      <Toaster
+        position="top-right"
+        toastOptions={{
+          duration: 2500,
+          style: {
+            fontSize: '13px',
+            fontWeight: 600,
+            borderRadius: '10px',
+          },
+        }}
+      />
       <BrowserRouter>
         <Suspense fallback={<AdminFallback />}>
           <Routes>
