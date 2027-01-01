@@ -24,6 +24,15 @@ export interface AuctionPlayer {
     team: KplTeamInfo;
   } | null;
   order: number;
+  ratings?: {
+    ovr?: number;
+    pac?: number;
+    sho?: number;
+    pas?: number;
+    dri?: number;
+    def?: number;
+    phy?: number;
+  };
 }
 
 export interface AuctionTeam {

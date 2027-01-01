@@ -26,6 +26,15 @@ const auctionPlayerSchema = new mongoose.Schema(
     },
     soldTo: { type: mongoose.Schema.Types.ObjectId, ref: 'AuctionTeam', default: null },
     order: { type: Number, default: 1 },
+    ratings: {
+      ovr: { type: Number, default: 80, min: 1, max: 99 },
+      pac: { type: Number, default: 78, min: 1, max: 99 },
+      sho: { type: Number, default: 75, min: 1, max: 99 },
+      pas: { type: Number, default: 77, min: 1, max: 99 },
+      dri: { type: Number, default: 76, min: 1, max: 99 },
+      def: { type: Number, default: 72, min: 1, max: 99 },
+      phy: { type: Number, default: 79, min: 1, max: 99 },
+    },
   },
   { timestamps: true }
 );

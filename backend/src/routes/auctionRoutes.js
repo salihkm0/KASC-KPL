@@ -491,11 +491,12 @@ router.put('/teams/:id', async (req, res, next) => {
 router.post('/players', upload.single('photo'), async (req, res, next) => {
   try {
     const settings = await getOrCreateSettings();
-    const { fullName, position, category, basePrice, age } = req.body;
+    const { fullName, position, category, basePrice, age, ratings } = req.body;
     if (!fullName) return res.status(400).json({ message: 'Player name is required' });
 
     const photo = req.file ? await saveUploadedImage(req.file, 'kpl-auction') : '';
     const count = await AuctionPlayer.countDocuments();
+    const parsedRatings = typeof ratings === 'string' ? JSON.parse(ratings) : ratings;
 
     await AuctionPlayer.create({
       fullName: String(fullName).trim(),
@@ -504,6 +505,7 @@ router.post('/players', upload.single('photo'), async (req, res, next) => {
       category: category || 'Category A',
       basePrice: basePrice !== undefined ? Number(basePrice) : settings.defaultBasePrice,
       age: age ? Number(age) : undefined,
+      ...(parsedRatings ? { ratings: parsedRatings } : {}),
       order: count + 1,
     });
 
@@ -520,13 +522,17 @@ router.put('/players/:id', upload.single('photo'), async (req, res, next) => {
     const player = await AuctionPlayer.findById(req.params.id);
     if (!player) return res.status(404).json({ message: 'Auction player not found' });
 
-    const { fullName, position, category, basePrice, age, status } = req.body;
+    const { fullName, position, category, basePrice, age, status, ratings } = req.body;
     if (fullName !== undefined) player.fullName = String(fullName).trim();
     if (position !== undefined) player.position = position;
     if (category !== undefined) player.category = category;
     if (basePrice !== undefined) player.basePrice = Number(basePrice);
     if (age !== undefined) player.age = age ? Number(age) : undefined;
     if (status !== undefined && ['Upcoming', 'Unsold'].includes(status)) player.status = status;
+    if (ratings !== undefined) {
+      const parsedRatings = typeof ratings === 'string' ? JSON.parse(ratings) : ratings;
+      player.ratings = { ...(player.ratings?.toObject?.() || player.ratings || {}), ...parsedRatings };
+    }
     if (req.file) {
       player.photo = await saveUploadedImage(req.file, 'kpl-auction');
     }
