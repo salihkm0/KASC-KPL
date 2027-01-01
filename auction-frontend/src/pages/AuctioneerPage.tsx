@@ -1,0 +1,789 @@
+import React, { useEffect, useState } from 'react';
+import toast from 'react-hot-toast';
+import {
+  Download,
+  Gavel,
+  LogOut,
+  Pause,
+  Play,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Save,
+  Trash2,
+  Undo2,
+  User,
+  XCircle,
+} from 'lucide-react';
+import { useAuction } from '../context/AuctionContext';
+import { apiFetch, formatMoney, getImageUrl } from '../lib/api';
+import { AuctionState, AuctionTeam } from '../types';
+import { TeamBadge } from '../components/TeamBadge';
+
+const ADMIN_TOKEN_KEY = 'kpl_auction_admin_token';
+
+export const AuctioneerPage: React.FC = () => {
+  const { state, setStateDirect, refreshState } = useAuction();
+  const [token, setToken] = useState<string | null>(() => localStorage.getItem(ADMIN_TOKEN_KEY));
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [tab, setTab] = useState<'live' | 'players' | 'teams' | 'settings'>('live');
+  const [busy, setBusy] = useState(false);
+
+  // Live control helpers
+  const [selectedPlayerId, setSelectedPlayerId] = useState('');
+  const [bidIncrement, setBidIncrement] = useState<number>(1000);
+
+  // Admin teams (with PINs)
+  const [adminTeams, setAdminTeams] = useState<AuctionTeam[]>([]);
+
+  // New player form
+  const [newPlayer, setNewPlayer] = useState({
+    fullName: '',
+    position: 'MID',
+    category: 'Category A',
+    basePrice: '5000',
+  });
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+
+  // Settings form
+  const [settingsForm, setSettingsForm] = useState({
+    title: '',
+    currencySymbol: '₹',
+    defaultPurse: '100000',
+    maxSquadSize: '7',
+    defaultBasePrice: '5000',
+    timerSeconds: '30',
+    bidIncrements: '1000, 2000, 5000, 10000',
+  });
+  const [resetText, setResetText] = useState('');
+
+  useEffect(() => {
+    if (state?.settings) {
+      setSettingsForm({
+        title: state.settings.title || 'KPL Season 04 Player Auction',
+        currencySymbol: state.settings.currencySymbol || '₹',
+        defaultPurse: String(state.settings.defaultPurse || 100000),
+        maxSquadSize: String(state.settings.maxSquadSize || 7),
+        defaultBasePrice: String(state.settings.defaultBasePrice || 5000),
+        timerSeconds: String(state.settings.timerSeconds ?? 30),
+        bidIncrements: (state.settings.bidIncrements || [1000, 2000, 5000, 10000]).join(', '),
+      });
+      if (state.settings.bidIncrements?.length) {
+        setBidIncrement(state.settings.bidIncrements[0]);
+      }
+    }
+  }, [state?.settings?._id]);
+
+  const loadAdminTeams = async () => {
+    if (!token) return;
+    try {
+      const list = await apiFetch<AuctionTeam[]>('/auction/admin/teams', { tokenKey: ADMIN_TOKEN_KEY });
+      setAdminTeams(list);
+    } catch {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    if (token && tab === 'teams') {
+      loadAdminTeams();
+    }
+  }, [token, tab]);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const res = await apiFetch<{ token: string }>('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
+      });
+      localStorage.setItem(ADMIN_TOKEN_KEY, res.token);
+      setToken(res.token);
+      toast.success('Auctioneer signed in');
+    } catch (err: any) {
+      toast.error(err.message || 'Invalid credentials');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem(ADMIN_TOKEN_KEY);
+    setToken(null);
+  };
+
+  const runAction = async (endpoint: string, body?: any, successMsg?: string) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const next = await apiFetch<AuctionState & { message?: string }>(endpoint, {
+        method: 'POST',
+        tokenKey: ADMIN_TOKEN_KEY,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+      });
+      if (next.settings && next.teams) {
+        setStateDirect(next);
+      } else {
+        await refreshState();
+      }
+      toast.success(successMsg || next.message || 'Updated');
+    } catch (err: any) {
+      toast.error(err.message || 'Action failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleAddPlayer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newPlayer.fullName.trim()) return;
+    setBusy(true);
+    try {
+      const fd = new FormData();
+      fd.append('fullName', newPlayer.fullName.trim());
+      fd.append('position', newPlayer.position);
+      fd.append('category', newPlayer.category);
+      fd.append('basePrice', newPlayer.basePrice);
+      if (photoFile) fd.append('photo', photoFile);
+
+      const next = await apiFetch<AuctionState>('/auction/players', {
+        method: 'POST',
+        tokenKey: ADMIN_TOKEN_KEY,
+        body: fd,
+      });
+      setStateDirect(next);
+      setNewPlayer({ ...newPlayer, fullName: '' });
+      setPhotoFile(null);
+      toast.success('Player added to auction pool');
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to add player');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDeletePlayer = async (id: string) => {
+    try {
+      const next = await apiFetch<AuctionState>(`/auction/players/${id}`, {
+        method: 'DELETE',
+        tokenKey: ADMIN_TOKEN_KEY,
+      });
+      setStateDirect(next);
+      toast.success('Player removed');
+    } catch (err: any) {
+      toast.error(err.message || 'Delete failed');
+    }
+  };
+
+  const handleSaveTeam = async (t: AuctionTeam) => {
+    try {
+      const next = await apiFetch<AuctionState>(`/auction/teams/${t._id}`, {
+        method: 'PUT',
+        tokenKey: ADMIN_TOKEN_KEY,
+        body: JSON.stringify({
+          totalPurse: t.totalPurse,
+          maxPlayers: t.maxPlayers,
+          managerName: t.managerName,
+          managerPin: t.managerPin,
+        }),
+      });
+      setStateDirect(next);
+      toast.success(`Saved ${t.team?.shortName}`);
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to update team');
+    }
+  };
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const increments = settingsForm.bidIncrements
+        .split(',')
+        .map((s) => Number(s.trim()))
+        .filter((n) => n > 0);
+      const next = await apiFetch<AuctionState>('/auction/settings', {
+        method: 'PUT',
+        tokenKey: ADMIN_TOKEN_KEY,
+        body: JSON.stringify({
+          title: settingsForm.title,
+          currencySymbol: settingsForm.currencySymbol,
+          defaultPurse: Number(settingsForm.defaultPurse),
+          maxSquadSize: Number(settingsForm.maxSquadSize),
+          defaultBasePrice: Number(settingsForm.defaultBasePrice),
+          timerSeconds: Number(settingsForm.timerSeconds),
+          bidIncrements: increments,
+        }),
+      });
+      setStateDirect(next);
+      toast.success('Auction settings saved');
+    } catch (err: any) {
+      toast.error(err.message || 'Save failed');
+    }
+  };
+
+  if (!token) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-12">
+        <div className="rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+          <div className="text-center space-y-1">
+            <h1 className="font-display text-2xl font-extrabold uppercase text-slate-900">
+              Auctioneer Admin Login
+            </h1>
+            <p className="text-xs text-slate-500">Sign in with your KPL Admin email &amp; password.</p>
+          </div>
+          <form onSubmit={handleLogin} className="space-y-4">
+            <input
+              type="email"
+              placeholder="Admin Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+              required
+            />
+            <input
+              type="password"
+              placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+              required
+            />
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm uppercase"
+            >
+              {busy ? 'Signing in...' : 'Sign In'}
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  if (!state) return null;
+
+  const { settings, teams, players } = state;
+  const currency = settings.currencySymbol || '₹';
+  const current = settings.currentPlayer;
+  const highest = settings.highestBidder;
+  const upcomingPlayers = players.filter((p) => p.status === 'Upcoming' || p.status === 'Unsold');
+  const increments = settings.bidIncrements?.length ? settings.bidIncrements : [1000, 2000, 5000, 10000];
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">Control Room</p>
+          <h1 className="font-display text-3xl font-extrabold uppercase text-slate-900">
+            Auctioneer Console
+          </h1>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {(['live', 'players', 'teams', 'settings'] as const).map((t) => (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className={`px-3.5 py-2 rounded-lg text-xs font-bold uppercase tracking-wider ${
+                tab === t ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600'
+              }`}
+            >
+              {t}
+            </button>
+          ))}
+          <button
+            onClick={handleLogout}
+            className="p-2 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-rose-600"
+            title="Sign Out"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* TAB: LIVE CONSOLE */}
+      {tab === 'live' && (
+        <div className="space-y-6">
+          {/* Bring Player to Block */}
+          <div className="rounded-2xl bg-white border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 flex-1">
+              <select
+                value={selectedPlayerId}
+                onChange={(e) => setSelectedPlayerId(e.target.value)}
+                className="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white min-w-[240px]"
+              >
+                <option value="">Auto: Next Upcoming Player</option>
+                {upcomingPlayers.map((p) => (
+                  <option key={p._id} value={p._id}>
+                    #{p.order} {p.fullName} ({p.position} • {p.status})
+                  </option>
+                ))}
+              </select>
+              <button
+                onClick={() =>
+                  runAction('/auction/control/start-player', selectedPlayerId ? { playerId: selectedPlayerId } : {})
+                }
+                disabled={busy}
+                className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold uppercase tracking-wider flex items-center gap-1.5"
+              >
+                <Play className="w-4 h-4" /> Bring Player Live
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {state.stats.unsoldCount > 0 && (
+                <button
+                  onClick={() => runAction('/auction/control/requeue-unsold')}
+                  className="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold uppercase text-slate-700 hover:bg-slate-50 flex items-center gap-1.5"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" /> Re-queue Unsold ({state.stats.unsoldCount})
+                </button>
+              )}
+              <button
+                onClick={() => runAction('/auction/import-kpl')}
+                className="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold uppercase flex items-center gap-1.5"
+              >
+                <Download className="w-3.5 h-3.5" /> Import KPL Teams &amp; Players
+              </button>
+            </div>
+          </div>
+
+          {/* Active Player Control */}
+          {current && (
+            <div className="rounded-2xl bg-slate-950 text-white p-6 space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div className="w-16 h-16 rounded-xl bg-slate-900 border border-white/15 overflow-hidden flex items-center justify-center">
+                    {current.photo ? (
+                      <img src={getImageUrl(current.photo)} alt={current.fullName} className="w-full h-full object-cover" />
+                    ) : (
+                      <User className="w-7 h-7 text-slate-500" />
+                    )}
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold uppercase text-emerald-400">
+                      {current.position} • {current.category}
+                    </p>
+                    <h2 className="font-display text-3xl font-extrabold uppercase">{current.fullName}</h2>
+                    <p className="text-xs text-slate-400">
+                      Current Bid:{' '}
+                      <strong className="font-mono text-lg text-amber-400">
+                        {formatMoney(settings.currentBid, currency)}
+                      </strong>{' '}
+                      • Leader: <strong>{highest?.team?.name || 'None'}</strong>
+                    </p>
+                  </div>
+                </div>
+
+                {/* Hammer Actions */}
+                <div className="flex flex-wrap items-center gap-2">
+                  {settings.status === 'Live' ? (
+                    <button
+                      onClick={() => runAction('/auction/control/pause')}
+                      className="px-4 py-2.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold uppercase flex items-center gap-1.5"
+                    >
+                      <Pause className="w-4 h-4" /> Pause
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => runAction('/auction/control/resume')}
+                      className="px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-extrabold uppercase flex items-center gap-1.5"
+                    >
+                      <Play className="w-4 h-4" /> Resume
+                    </button>
+                  )}
+                  <button
+                    onClick={() => runAction('/auction/control/undo-bid')}
+                    className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold uppercase flex items-center gap-1.5"
+                  >
+                    <Undo2 className="w-4 h-4" /> Undo Bid
+                  </button>
+                  <button
+                    onClick={() => runAction('/auction/control/sold')}
+                    disabled={!highest}
+                    className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold uppercase flex items-center gap-1.5 disabled:opacity-40"
+                  >
+                    <Gavel className="w-4 h-4" /> SOLD!
+                  </button>
+                  <button
+                    onClick={() => runAction('/auction/control/unsold')}
+                    className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold uppercase flex items-center gap-1.5"
+                  >
+                    <XCircle className="w-4 h-4" /> Unsold
+                  </button>
+                </div>
+              </div>
+
+              {/* Quick Bid for Any Team */}
+              <div className="pt-4 border-t border-white/10 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    Place Bid for Team
+                  </p>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] text-slate-400">Increment:</span>
+                    {increments.map((inc) => (
+                      <button
+                        key={inc}
+                        onClick={() => setBidIncrement(inc)}
+                        className={`px-2.5 py-1 rounded text-xs font-mono font-bold ${
+                          bidIncrement === inc ? 'bg-amber-400 text-slate-950' : 'bg-white/10 text-slate-300'
+                        }`}
+                      >
+                        +{formatMoney(inc, currency)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                  {teams.map((t) => {
+                    const nextBid = highest ? settings.currentBid + bidIncrement : current.basePrice;
+                    const isLeader = highest?._id === t._id;
+                    const disabled = isLeader || nextBid > t.maxBidAllowed || t.slotsLeft <= 0 || busy;
+                    return (
+                      <button
+                        key={t._id}
+                        disabled={disabled}
+                        onClick={() =>
+                          runAction('/auction/control/bid', { auctionTeamId: t._id, amount: nextBid })
+                        }
+                        className={`p-3 rounded-xl border text-left transition ${
+                          isLeader
+                            ? 'bg-emerald-500/20 border-emerald-400 text-white'
+                            : 'bg-white/10 border-white/10 hover:bg-white/20 text-white disabled:opacity-35'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 mb-1">
+                          <TeamBadge team={t.team} size="xs" />
+                          <span className="font-display font-bold uppercase">{t.team?.shortName}</span>
+                        </div>
+                        <p className="font-mono text-xs font-bold text-amber-300">
+                          {isLeader ? 'LEADING' : formatMoney(nextBid, currency)}
+                        </p>
+                        <p className="text-[10px] text-slate-400">
+                          Rem: {formatMoney(t.remainingPurse, currency)}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB: PLAYERS */}
+      {tab === 'players' && (
+        <div className="space-y-6">
+          <div className="rounded-2xl bg-white border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-xl font-extrabold uppercase text-slate-900">
+                Sync &amp; Import
+              </h2>
+              <p className="text-xs text-slate-500">
+                Import KPL squads into the auction, or sync sold players back to their KPL teams.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={() => runAction('/auction/import-kpl')}
+                className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold uppercase flex items-center gap-1.5"
+              >
+                <Download className="w-3.5 h-3.5" /> Import KPL Teams &amp; Players
+              </button>
+              <button
+                onClick={() => runAction('/auction/control/sync-to-kpl')}
+                className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold uppercase flex items-center gap-1.5"
+              >
+                <RefreshCw className="w-3.5 h-3.5" /> Sync Sold Players to KPL
+              </button>
+            </div>
+          </div>
+
+          {/* Add New Player */}
+          <form onSubmit={handleAddPlayer} className="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">
+            <h3 className="font-display text-lg font-extrabold uppercase text-slate-900">Add Auction Player</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
+              <input
+                type="text"
+                placeholder="Player Full Name"
+                value={newPlayer.fullName}
+                onChange={(e) => setNewPlayer({ ...newPlayer, fullName: e.target.value })}
+                className="px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                required
+              />
+              <select
+                value={newPlayer.position}
+                onChange={(e) => setNewPlayer({ ...newPlayer, position: e.target.value })}
+                className="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"
+              >
+                <option value="FWD">FWD</option>
+                <option value="MID">MID</option>
+                <option value="DEF">DEF</option>
+                <option value="GK">GK</option>
+              </select>
+              <select
+                value={newPlayer.category}
+                onChange={(e) => setNewPlayer({ ...newPlayer, category: e.target.value })}
+                className="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"
+              >
+                <option value="Marquee">Marquee</option>
+                <option value="Icon">Icon</option>
+                <option value="Category A">Category A</option>
+                <option value="Category B">Category B</option>
+                <option value="Uncapped">Uncapped</option>
+              </select>
+              <input
+                type="number"
+                placeholder="Base Price"
+                value={newPlayer.basePrice}
+                onChange={(e) => setNewPlayer({ ...newPlayer, basePrice: e.target.value })}
+                className="px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              />
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => setPhotoFile(e.target.files?.[0] || null)}
+                className="text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-100 file:text-slate-700"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={busy}
+              className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold uppercase inline-flex items-center gap-1.5"
+            >
+              <Plus className="w-4 h-4" /> Add Player
+            </button>
+          </form>
+
+          {/* Players List */}
+          <div className="rounded-2xl bg-white border border-slate-200 divide-y divide-slate-100">
+            {players.map((p) => (
+              <div key={p._id} className="p-3.5 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="font-mono text-xs text-slate-400 w-6">#{p.order}</span>
+                  <div className="w-9 h-9 rounded-lg bg-slate-100 overflow-hidden flex items-center justify-center shrink-0">
+                    {p.photo ? (
+                      <img src={getImageUrl(p.photo)} alt={p.fullName} className="w-full h-full object-cover" />
+                    ) : (
+                      <User className="w-4 h-4 text-slate-400" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-slate-900 truncate">{p.fullName}</p>
+                    <p className="text-[11px] text-slate-500">
+                      {p.position} • {p.category} • Base {formatMoney(p.basePrice, currency)}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="text-xs font-bold text-slate-700">
+                    {p.status === 'Sold'
+                      ? `${p.soldTo?.team?.shortName} (${formatMoney(p.soldPrice, currency)})`
+                      : p.status}
+                  </span>
+                  <button
+                    onClick={() => handleDeletePlayer(p._id)}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* TAB: TEAMS & PINS */}
+      {tab === 'teams' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {(adminTeams.length ? adminTeams : teams).map((t, idx) => (
+            <div key={t._id} className="rounded-2xl bg-white border border-slate-200 p-5 space-y-3">
+              <div className="flex items-center gap-3">
+                <TeamBadge team={t.team} size="sm" />
+                <h3 className="font-display text-xl font-extrabold uppercase text-slate-900">
+                  {t.team?.name}
+                </h3>
+              </div>
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label className="block font-bold text-slate-500 mb-1">Total Purse ({currency})</label>
+                  <input
+                    type="number"
+                    value={t.totalPurse}
+                    onChange={(e) => {
+                      const next = [...(adminTeams.length ? adminTeams : teams)];
+                      next[idx] = { ...t, totalPurse: Number(e.target.value) };
+                      setAdminTeams(next);
+                    }}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-500 mb-1">Max Squad Size</label>
+                  <input
+                    type="number"
+                    value={t.maxPlayers}
+                    onChange={(e) => {
+                      const next = [...(adminTeams.length ? adminTeams : teams)];
+                      next[idx] = { ...t, maxPlayers: Number(e.target.value) };
+                      setAdminTeams(next);
+                    }}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-500 mb-1">Manager Name</label>
+                  <input
+                    type="text"
+                    value={t.managerName || ''}
+                    onChange={(e) => {
+                      const next = [...(adminTeams.length ? adminTeams : teams)];
+                      next[idx] = { ...t, managerName: e.target.value };
+                      setAdminTeams(next);
+                    }}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-500 mb-1">Manager PIN</label>
+                  <input
+                    type="text"
+                    value={t.managerPin || ''}
+                    placeholder="e.g. 1001"
+                    onChange={(e) => {
+                      const next = [...(adminTeams.length ? adminTeams : teams)];
+                      next[idx] = { ...t, managerPin: e.target.value };
+                      setAdminTeams(next);
+                    }}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono"
+                  />
+                </div>
+              </div>
+              <button
+                onClick={() => handleSaveTeam(t)}
+                className="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold uppercase inline-flex items-center gap-1.5"
+              >
+                <Save className="w-3.5 h-3.5" /> Save Team
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* TAB: SETTINGS */}
+      {tab === 'settings' && (
+        <div className="space-y-6 max-w-2xl">
+          <form onSubmit={handleSaveSettings} className="rounded-2xl bg-white border border-slate-200 p-6 space-y-4">
+            <h2 className="font-display text-xl font-extrabold uppercase text-slate-900">Auction Settings</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div className="sm:col-span-2">
+                <label className="block font-bold text-slate-500 mb-1">Auction Title</label>
+                <input
+                  type="text"
+                  value={settingsForm.title}
+                  onChange={(e) => setSettingsForm({ ...settingsForm, title: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-500 mb-1">Currency Symbol</label>
+                <input
+                  type="text"
+                  value={settingsForm.currencySymbol}
+                  onChange={(e) => setSettingsForm({ ...settingsForm, currencySymbol: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-500 mb-1">Default Purse</label>
+                <input
+                  type="number"
+                  value={settingsForm.defaultPurse}
+                  onChange={(e) => setSettingsForm({ ...settingsForm, defaultPurse: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-500 mb-1">Max Squad Size</label>
+                <input
+                  type="number"
+                  value={settingsForm.maxSquadSize}
+                  onChange={(e) => setSettingsForm({ ...settingsForm, maxSquadSize: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-500 mb-1">Default Base Price</label>
+                <input
+                  type="number"
+                  value={settingsForm.defaultBasePrice}
+                  onChange={(e) => setSettingsForm({ ...settingsForm, defaultBasePrice: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-500 mb-1">Timer Seconds (0 = off)</label>
+                <input
+                  type="number"
+                  value={settingsForm.timerSeconds}
+                  onChange={(e) => setSettingsForm({ ...settingsForm, timerSeconds: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-500 mb-1">Bid Increments (comma separated)</label>
+                <input
+                  type="text"
+                  value={settingsForm.bidIncrements}
+                  onChange={(e) => setSettingsForm({ ...settingsForm, bidIncrements: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                />
+              </div>
+            </div>
+            <button
+              type="submit"
+              className="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold uppercase inline-flex items-center gap-1.5"
+            >
+              <Save className="w-4 h-4" /> Save Settings
+            </button>
+          </form>
+
+          {/* Reset Auction */}
+          <div className="rounded-2xl bg-white border border-rose-200 p-6 space-y-3">
+            <h3 className="font-display text-lg font-extrabold uppercase text-rose-700">Reset Auction</h3>
+            <p className="text-xs text-slate-600">
+              Clears all sold/unsold statuses, bids, and team spending back to fresh state. Type{' '}
+              <strong>RESET</strong> to confirm.
+            </p>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                placeholder="Type RESET"
+                value={resetText}
+                onChange={(e) => setResetText(e.target.value)}
+                className="px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              />
+              <button
+                disabled={resetText !== 'RESET' || busy}
+                onClick={async () => {
+                  await runAction('/auction/control/reset');
+                  setResetText('');
+                }}
+                className="px-4 py-2 rounded-lg bg-rose-600 text-white text-xs font-bold uppercase inline-flex items-center gap-1.5 disabled:opacity-40"
+              >
+                <RotateCcw className="w-3.5 h-3.5" /> Reset Auction
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

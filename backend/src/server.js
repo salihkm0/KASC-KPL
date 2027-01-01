@@ -26,6 +26,7 @@ import notificationRoutes from './routes/notificationRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import auditRoutes from './routes/auditRoutes.js';
+import auctionRoutes from './routes/auctionRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -86,6 +87,7 @@ app.use('/api/admin/notifications', notificationRoutes);
 app.use('/api/admin/reports', reportRoutes);
 app.use('/api/admin/users', userRoutes);
 app.use('/api/admin/audit-logs', auditRoutes);
+app.use('/api/auction', auctionRoutes);
 
 // 404 handler for API
 app.use('/api/*', (_req, res) => {

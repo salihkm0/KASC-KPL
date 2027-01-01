@@ -1,0 +1,25 @@
+import mongoose from 'mongoose';
+
+const auctionSettingsSchema = new mongoose.Schema(
+  {
+    title: { type: String, default: 'KPL Season 04 Player Auction' },
+    currencySymbol: { type: String, default: '₹' },
+    defaultPurse: { type: Number, default: 100000, min: 1000 },
+    maxSquadSize: { type: Number, default: 7, min: 1, max: 30 },
+    defaultBasePrice: { type: Number, default: 5000, min: 0 },
+    bidIncrements: { type: [Number], default: [1000, 2000, 5000, 10000] },
+    timerSeconds: { type: Number, default: 30, min: 0, max: 300 },
+    status: {
+      type: String,
+      enum: ['Idle', 'Live', 'Paused', 'Completed'],
+      default: 'Idle',
+    },
+    currentPlayer: { type: mongoose.Schema.Types.ObjectId, ref: 'AuctionPlayer', default: null },
+    currentBid: { type: Number, default: 0 },
+    highestBidder: { type: mongoose.Schema.Types.ObjectId, ref: 'AuctionTeam', default: null },
+    bidEndsAt: { type: Date, default: null },
+  },
+  { timestamps: true }
+);
+
+export default mongoose.model('AuctionSettings', auctionSettingsSchema);

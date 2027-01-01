@@ -1,0 +1,88 @@
+export interface KplTeamInfo {
+  _id: string;
+  name: string;
+  shortName: string;
+  slug?: string;
+  logo?: string;
+  primaryColor?: string;
+  coach?: string;
+}
+
+export interface AuctionPlayer {
+  _id: string;
+  player?: string | null;
+  fullName: string;
+  photo?: string;
+  position: 'GK' | 'DEF' | 'MID' | 'FWD';
+  age?: number;
+  category: 'Marquee' | 'Icon' | 'Category A' | 'Category B' | 'Uncapped';
+  basePrice: number;
+  soldPrice: number;
+  status: 'Upcoming' | 'Live' | 'Sold' | 'Unsold';
+  soldTo?: {
+    _id: string;
+    team: KplTeamInfo;
+  } | null;
+  order: number;
+}
+
+export interface AuctionTeam {
+  _id: string;
+  team: KplTeamInfo;
+  totalPurse: number;
+  spent: number;
+  maxPlayers: number;
+  managerName?: string;
+  managerPin?: string;
+  squad: AuctionPlayer[];
+  squadCount: number;
+  remainingPurse: number;
+  slotsLeft: number;
+  maxBidAllowed: number;
+}
+
+export interface AuctionBid {
+  _id: string;
+  auctionPlayer: string;
+  auctionTeam: {
+    _id: string;
+    team: KplTeamInfo;
+  };
+  amount: number;
+  placedBy: 'auctioneer' | 'manager';
+  createdAt: string;
+}
+
+export interface AuctionSettings {
+  _id?: string;
+  title: string;
+  currencySymbol: string;
+  defaultPurse: number;
+  maxSquadSize: number;
+  defaultBasePrice: number;
+  bidIncrements: number[];
+  timerSeconds: number;
+  status: 'Idle' | 'Live' | 'Paused' | 'Completed';
+  currentPlayer?: AuctionPlayer | null;
+  currentBid: number;
+  highestBidder?: {
+    _id: string;
+    team: KplTeamInfo;
+    managerName?: string;
+  } | null;
+  bidEndsAt?: string | null;
+}
+
+export interface AuctionState {
+  settings: AuctionSettings;
+  teams: AuctionTeam[];
+  players: AuctionPlayer[];
+  bids: AuctionBid[];
+  stats: {
+    totalPlayers: number;
+    upcomingCount: number;
+    soldCount: number;
+    unsoldCount: number;
+    totalSpent: number;
+  };
+}
