@@ -57,6 +57,7 @@ export const AuctioneerPage: React.FC = () => {
     bidIncrements: '1000, 2000, 5000, 10000',
   });
   const [resetText, setResetText] = useState('');
+  const [showResetModal, setShowResetModal] = useState(false);
 
   useEffect(() => {
     if (state?.settings) {
@@ -347,6 +348,15 @@ export const AuctioneerPage: React.FC = () => {
                 className="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold uppercase flex items-center gap-1.5"
               >
                 <Download className="w-3.5 h-3.5" /> Import KPL Teams &amp; Players
+              </button>
+              <button
+                onClick={() => {
+                  setResetText('');
+                  setShowResetModal(true);
+                }}
+                className="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold uppercase flex items-center gap-1.5"
+              >
+                <RotateCcw className="w-3.5 h-3.5" /> Reset
               </button>
             </div>
           </div>
@@ -779,6 +789,55 @@ export const AuctioneerPage: React.FC = () => {
                 className="px-4 py-2 rounded-lg bg-rose-600 text-white text-xs font-bold uppercase inline-flex items-center gap-1.5 disabled:opacity-40"
               >
                 <RotateCcw className="w-3.5 h-3.5" /> Reset Auction
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Reset Confirmation Modal */}
+      {showResetModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
+          onClick={() => setShowResetModal(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-white border border-slate-200 p-6 space-y-4 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="font-display text-2xl font-extrabold uppercase text-rose-700 flex items-center gap-2">
+              <RotateCcw className="w-5 h-5" /> Reset Auction
+            </h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              This will clear all sold/unsold statuses, bid history, and team spending back to a fresh state. Type{' '}
+              <strong className="text-slate-900">RESET</strong> below to confirm.
+            </p>
+            <input
+              type="text"
+              placeholder="Type RESET"
+              value={resetText}
+              onChange={(e) => setResetText(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+              autoFocus
+            />
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowResetModal(false)}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold uppercase text-slate-600 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={resetText !== 'RESET' || busy}
+                onClick={async () => {
+                  await runAction('/auction/control/reset');
+                  setResetText('');
+                  setShowResetModal(false);
+                }}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold uppercase disabled:opacity-40"
+              >
+                Confirm Reset
               </button>
             </div>
           </div>
