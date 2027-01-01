@@ -190,20 +190,20 @@ export const ProjectorPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Card Right: Large Player Portrait */}
-            <div className="relative z-10 md:w-[46%] min-h-[320px] flex items-end justify-center overflow-hidden">
-              {current.photo ? (
-                <img
-                  src={getImageUrl(current.photo)}
-                  alt={current.fullName}
-                  className="w-full h-full max-h-[460px] object-cover object-top"
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center">
-                  <User className="w-40 h-40 text-slate-700" />
-                </div>
-              )}
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#12141A] to-transparent" />
+            {/* Card Right: Properly Framed & Padded Player Portrait */}
+            <div className="relative z-10 md:w-[46%] p-6 lg:p-8 flex items-center justify-center">
+              <div className="relative w-full max-w-[330px] aspect-[4/5] rounded-2xl overflow-hidden border-2 border-amber-400/40 bg-slate-900 shadow-[0_18px_45px_rgba(0,0,0,0.65)] flex items-center justify-center">
+                {current.photo ? (
+                  <img
+                    src={getImageUrl(current.photo)}
+                    alt={current.fullName}
+                    className="w-full h-full object-cover object-top"
+                  />
+                ) : (
+                  <User className="w-32 h-32 text-slate-700" />
+                )}
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/70 to-transparent" />
+              </div>
             </div>
           </div>
 
