@@ -1,13 +1,11 @@
 import React from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import { Gavel, Radio, Shield, Users, Smartphone, SlidersHorizontal } from 'lucide-react';
+import { Gavel, Radio, Smartphone, SlidersHorizontal } from 'lucide-react';
 import { HammerCelebration } from './HammerCelebration';
 import { useAuction } from '../context/AuctionContext';
 
 const navItems = [
   { to: '/', label: 'Live Stage', icon: Radio },
-  { to: '/teams', label: 'Teams', icon: Shield },
-  { to: '/players', label: 'Players', icon: Users },
   { to: '/manager', label: 'Manager Bid', icon: Smartphone },
   { to: '/auctioneer', label: 'Auctioneer', icon: SlidersHorizontal },
 ];
@@ -81,7 +79,7 @@ export const Layout: React.FC = () => {
       </main>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 grid grid-cols-5">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 grid grid-cols-3">
         {navItems.map((item) => (
           <NavLink
             key={item.to}

@@ -1,10 +1,8 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuctionProvider } from './context/AuctionContext';
 import { Layout } from './components/Layout';
 import { LiveStagePage } from './pages/LiveStagePage';
-import { TeamsPage } from './pages/TeamsPage';
-import { PlayersPage } from './pages/PlayersPage';
 import { ManagerBidPage } from './pages/ManagerBidPage';
 import { AuctioneerPage } from './pages/AuctioneerPage';
 
@@ -22,10 +20,9 @@ export function App() {
         <Routes>
           <Route element={<Layout />}>
             <Route path="/" element={<LiveStagePage />} />
-            <Route path="/teams" element={<TeamsPage />} />
-            <Route path="/players" element={<PlayersPage />} />
             <Route path="/manager" element={<ManagerBidPage />} />
             <Route path="/auctioneer" element={<AuctioneerPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
       </BrowserRouter>
