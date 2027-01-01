@@ -461,19 +461,21 @@ router.post('/:id/live-action', authorize('super_admin', 'admin', 'match_officia
     }
 
     await match.save();
-    await recalculatePlayerStats();
-    await recalculateStandings();
-    await syncKnockoutBracket();
+
+    if (['full_time', 'publish_result', 'unpublish_result', 'reset_match', 'update_score'].includes(action)) {
+      await Promise.all([recalculatePlayerStats(), recalculateStandings()]);
+      await syncKnockoutBracket();
+    }
 
     const payload = await emitFullMatchPayload(req, match._id);
-    await logAudit(req, {
+    res.json(payload);
+
+    logAudit(req, {
       action: `LIVE_${action.toUpperCase()}`,
       entity: 'Match',
       entityId: match._id,
       details: `Match #${match.matchNumber} action: ${action}`,
-    });
-
-    res.json(payload);
+    }).catch(() => {});
   } catch (err) {
     next(err);
   }
