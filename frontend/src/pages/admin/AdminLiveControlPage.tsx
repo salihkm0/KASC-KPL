@@ -128,6 +128,39 @@ export const AdminLiveControlPage: React.FC = () => {
             }
           : prev
       );
+    } else if (action === 'resume' || action === 'start' || action === 'start_second_half') {
+      const halfDur = Math.floor((match.matchDuration || 16) / 2);
+      const nextHalf =
+        action === 'start_second_half'
+          ? '2nd Half'
+          : action === 'start'
+          ? match.half === 'Not Started' || match.half === 'Full Time'
+            ? '1st Half'
+            : match.half
+          : match.half === 'Half Time'
+          ? '2nd Half'
+          : match.half === 'Not Started'
+          ? '1st Half'
+          : match.half;
+      const nextElapsed =
+        action === 'start_second_half'
+          ? halfDur * 60
+          : action === 'start' && (match.half === 'Not Started' || match.half === 'Full Time')
+          ? 0
+          : liveTime.totalSeconds;
+      setMatch((prev) =>
+        prev
+          ? {
+              ...prev,
+              status: 'Live',
+              half: nextHalf,
+              elapsedSeconds: nextElapsed,
+              currentMinute: Math.floor(nextElapsed / 60),
+              timerRunning: true,
+              timerStartedAt: new Date().toISOString(),
+            }
+          : prev
+      );
     } else if (action === 'full_time' || action === 'publish_result') {
       setMatch((prev) =>
         prev

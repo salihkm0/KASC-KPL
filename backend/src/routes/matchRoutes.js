@@ -331,8 +331,11 @@ router.post('/:id/live-action', authorize('super_admin', 'admin', 'match_officia
     const duration = match.matchDuration || 18;
     const halfDuration = Math.floor(duration / 2);
 
-    // Enforce single live match at a time when starting/resuming/going half-time
-    if (['start', 'resume', 'start_second_half', 'half_time'].includes(action)) {
+    // Enforce single live match at a time when starting a non-live match
+    if (
+      ['start', 'resume', 'start_second_half', 'half_time'].includes(action) &&
+      !['Live', 'Half Time'].includes(match.status)
+    ) {
       const otherLive = await Match.findOne({
         _id: { $ne: match._id },
         status: { $in: ['Live', 'Half Time'] },
