@@ -21,6 +21,25 @@ const getOrCreateSettings = async () => {
   return settings;
 };
 
+const sortPlayersByCategory = (players, categories = []) => {
+  const orderMap = new Map(
+    categories.map((c, idx) => [
+      String(c.name || '').toLowerCase(),
+      c.sortOrder !== undefined ? Number(c.sortOrder) : idx + 1,
+    ])
+  );
+  const getCatOrder = (cat) => {
+    const key = String(cat || '').toLowerCase();
+    if (orderMap.has(key)) return orderMap.get(key);
+    return key === 'icon' ? 9999 : 500;
+  };
+  return [...players].sort((a, b) => {
+    const diff = getCatOrder(a.category) - getCatOrder(b.category);
+    if (diff !== 0) return diff;
+    return (a.order || 0) - (b.order || 0);
+  });
+};
+
 const buildAuctionState = async () => {
   const settings = await AuctionSettings.findOne()
     .populate({
@@ -35,7 +54,7 @@ const buildAuctionState = async () => {
 
   const effectiveSettings = settings || (await getOrCreateSettings()).toObject();
 
-  const [teams, players, currentBids] = await Promise.all([
+  const [teams, rawPlayers, currentBids] = await Promise.all([
     AuctionTeam.find()
       .populate('team', 'name shortName slug logo primaryColor coach')
       .sort({ 'team.name': 1 })
@@ -58,6 +77,12 @@ const buildAuctionState = async () => {
           .lean()
       : [],
   ]);
+
+  const sortedCategories = [...(effectiveSettings.categories || [])].sort(
+    (a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999)
+  );
+  effectiveSettings.categories = sortedCategories;
+  const players = sortPlayersByCategory(rawPlayers, sortedCategories);
 
   const playersByTeam = new Map();
   for (const p of players) {
@@ -345,10 +370,12 @@ router.put('/settings', async (req, res, next) => {
     if (Array.isArray(categories)) {
       settings.categories = categories
         .filter((c) => c && String(c.name || '').trim())
-        .map((c) => ({
+        .map((c, idx) => ({
           name: String(c.name).trim(),
           basePrice: Math.max(0, Number(c.basePrice) || 0),
-        }));
+          sortOrder: c.sortOrder !== undefined ? Number(c.basePrice === undefined ? idx + 1 : c.sortOrder) : idx + 1,
+        }))
+        .sort((a, b) => a.sortOrder - b.sortOrder);
     }
 
     await settings.save();
@@ -532,9 +559,14 @@ router.post('/control/start-player', async (req, res, next) => {
     // Reset any lingering Live player back to Upcoming
     await AuctionPlayer.updateMany({ status: 'Live' }, { $set: { status: 'Upcoming' } });
 
-    let target = playerId
-      ? await AuctionPlayer.findById(playerId)
-      : await AuctionPlayer.findOne({ status: 'Upcoming' }).sort({ order: 1, createdAt: 1 });
+    let target = null;
+    if (playerId) {
+      target = await AuctionPlayer.findById(playerId);
+    } else {
+      const upcoming = await AuctionPlayer.find({ status: 'Upcoming' }).sort({ order: 1, createdAt: 1 });
+      const ordered = sortPlayersByCategory(upcoming, settings.categories || []);
+      target = ordered[0] || null;
+    }
 
     if (!target) {
       return res.status(404).json({ message: 'No upcoming players left in the pool' });

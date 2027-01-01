@@ -76,11 +76,11 @@ export const AuctioneerPage: React.FC = () => {
         state.settings.categories?.length
           ? state.settings.categories
           : [
-              { name: 'Marquee', basePrice: 15000 },
-              { name: 'Icon', basePrice: 10000 },
-              { name: 'Category A', basePrice: 7000 },
-              { name: 'Category B', basePrice: 5000 },
-              { name: 'Uncapped', basePrice: 3000 },
+              { name: 'Category A', basePrice: 7000, sortOrder: 1 },
+              { name: 'Category B', basePrice: 5000, sortOrder: 2 },
+              { name: 'Uncapped', basePrice: 3000, sortOrder: 3 },
+              { name: 'Marquee', basePrice: 15000, sortOrder: 4 },
+              { name: 'Icon', basePrice: 10000, sortOrder: 5 },
             ]
       );
       if (state.settings.bidIncrements?.length) {
@@ -600,68 +600,89 @@ export const AuctioneerPage: React.FC = () => {
             </button>
           </form>
 
-          {/* Players List */}
-          <div className="rounded-2xl bg-white border border-slate-200 divide-y divide-slate-100">
-            {players.map((p) => (
-              <div key={p._id} className="p-3.5 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="font-mono text-xs text-slate-400 w-6">#{p.order}</span>
-                  <div className="w-9 h-9 rounded-lg bg-slate-100 overflow-hidden flex items-center justify-center shrink-0">
-                    {p.photo ? (
-                      <img src={getImageUrl(p.photo)} alt={p.fullName} className="w-full h-full object-cover" />
-                    ) : (
-                      <User className="w-4 h-4 text-slate-400" />
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold text-slate-900 truncate">{p.fullName}</p>
-                    <p className="text-[11px] text-slate-500">
-                      {p.position} • {p.category} • Base {formatMoney(p.basePrice, currency)}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                  {(p.status === 'Upcoming' || p.status === 'Unsold') && (
-                    <select
-                      value={p.category}
-                      onChange={async (e) => {
-                        const catName = e.target.value;
-                        const found = (settings.categories || []).find((c) => c.name === catName);
-                        try {
-                          const next = await apiFetch<AuctionState>(`/auction/players/${p._id}`, {
-                            method: 'PUT',
-                            tokenKey: ADMIN_TOKEN_KEY,
-                            body: JSON.stringify({
-                              category: catName,
-                              basePrice: found ? found.basePrice : p.basePrice,
-                            }),
-                          });
-                          setStateDirect(next);
-                          toast.success(`Updated ${p.fullName} → ${catName}`);
-                        } catch (err: any) {
-                          toast.error(err.message || 'Update failed');
-                        }
-                      }}
-                      className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs text-slate-700"
-                    >
-                      {(settings.categories || []).map((c) => (
-                        <option key={c.name} value={c.name}>
-                          {c.name} ({formatMoney(c.basePrice, currency)})
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                  <span className="text-xs font-bold text-slate-700">
-                    {p.status === 'Sold'
-                      ? `${p.soldTo?.team?.shortName} (${formatMoney(p.soldPrice, currency)})`
-                      : p.status}
+          {/* Players List (Category-wise) */}
+          <div className="space-y-4">
+            {Object.entries(
+              players.reduce<Record<string, typeof players>>((acc, p) => {
+                const key = p.category || 'Uncategorized';
+                if (!acc[key]) acc[key] = [];
+                acc[key].push(p);
+                return acc;
+              }, {})
+            ).map(([catName, catPlayers]) => (
+              <div key={catName} className="rounded-2xl bg-white border border-slate-200 overflow-hidden">
+                <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                  <span className="font-display text-base font-extrabold uppercase text-slate-900">
+                    {catName} ({catPlayers.length})
                   </span>
-                  <button
-                    onClick={() => handleDeletePlayer(p._id)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <span className="text-[11px] font-bold text-slate-500">
+                    Base {formatMoney(catPlayers[0]?.basePrice || 0, currency)}
+                  </span>
+                </div>
+                <div className="divide-y divide-slate-100">
+                  {catPlayers.map((p) => (
+                    <div key={p._id} className="p-3.5 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="font-mono text-xs text-slate-400 w-6">#{p.order}</span>
+                        <div className="w-9 h-9 rounded-lg bg-slate-100 overflow-hidden flex items-center justify-center shrink-0">
+                          {p.photo ? (
+                            <img src={getImageUrl(p.photo)} alt={p.fullName} className="w-full h-full object-cover" />
+                          ) : (
+                            <User className="w-4 h-4 text-slate-400" />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-slate-900 truncate">{p.fullName}</p>
+                          <p className="text-[11px] text-slate-500">
+                            {p.position} • {p.category} • Base {formatMoney(p.basePrice, currency)}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                        {(p.status === 'Upcoming' || p.status === 'Unsold') && (
+                          <select
+                            value={p.category}
+                            onChange={async (e) => {
+                              const catName = e.target.value;
+                              const found = (settings.categories || []).find((c) => c.name === catName);
+                              try {
+                                const next = await apiFetch<AuctionState>(`/auction/players/${p._id}`, {
+                                  method: 'PUT',
+                                  tokenKey: ADMIN_TOKEN_KEY,
+                                  body: JSON.stringify({
+                                    category: catName,
+                                    basePrice: found ? found.basePrice : p.basePrice,
+                                  }),
+                                });
+                                setStateDirect(next);
+                                toast.success(`Updated ${p.fullName} → ${catName}`);
+                              } catch (err: any) {
+                                toast.error(err.message || 'Update failed');
+                              }
+                            }}
+                            className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs text-slate-700"
+                          >
+                            {(settings.categories || []).map((c) => (
+                              <option key={c.name} value={c.name}>
+                                {c.name} ({formatMoney(c.basePrice, currency)})
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                        <span className="text-xs font-bold text-slate-700">
+                          {p.status === 'Sold'
+                            ? `${p.soldTo?.team?.shortName} (${formatMoney(p.soldPrice, currency)})`
+                            : p.status}
+                        </span>
+                        <button
+                          onClick={() => handleDeletePlayer(p._id)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             ))}
@@ -829,7 +850,10 @@ export const AuctioneerPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() =>
-                    setCategoriesForm([...categoriesForm, { name: 'New Category', basePrice: 5000 }])
+                    setCategoriesForm([
+                      ...categoriesForm,
+                      { name: 'New Category', basePrice: 5000, sortOrder: categoriesForm.length + 1 },
+                    ])
                   }
                   className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold uppercase text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1"
                 >
@@ -838,8 +862,25 @@ export const AuctioneerPage: React.FC = () => {
               </div>
 
               <div className="space-y-2">
+                <div className="grid grid-cols-12 gap-2 text-[10px] font-bold uppercase text-slate-400 px-1">
+                  <span className="col-span-2">Order</span>
+                  <span className="col-span-5">Category</span>
+                  <span className="col-span-4">Base Price ({currency})</span>
+                  <span className="col-span-1" />
+                </div>
                 {categoriesForm.map((cat, idx) => (
                   <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+                    <input
+                      type="number"
+                      value={cat.sortOrder ?? idx + 1}
+                      onChange={(e) => {
+                        const next = [...categoriesForm];
+                        next[idx] = { ...cat, sortOrder: Number(e.target.value) };
+                        setCategoriesForm(next);
+                      }}
+                      placeholder="#"
+                      className="col-span-2 px-2.5 py-2 rounded-lg border border-slate-300 text-sm font-mono text-center"
+                    />
                     <input
                       type="text"
                       value={cat.name}
@@ -849,7 +890,7 @@ export const AuctioneerPage: React.FC = () => {
                         setCategoriesForm(next);
                       }}
                       placeholder="Category Name"
-                      className="col-span-6 px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                      className="col-span-5 px-3 py-2 rounded-lg border border-slate-300 text-sm"
                     />
                     <input
                       type="number"
@@ -860,7 +901,7 @@ export const AuctioneerPage: React.FC = () => {
                         setCategoriesForm(next);
                       }}
                       placeholder="Base Price"
-                      className="col-span-5 px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono"
+                      className="col-span-4 px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono"
                     />
                     <button
                       type="button"

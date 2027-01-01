@@ -56,6 +56,7 @@ export interface AuctionBid {
 export interface AuctionCategory {
   name: string;
   basePrice: number;
+  sortOrder?: number;
 }
 
 export interface AuctionSettings {
