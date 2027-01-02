@@ -1244,24 +1244,41 @@ export const AuctioneerPage: React.FC = () => {
 
             <div className="pt-2 border-t border-slate-100">
               <label className="block text-xs font-bold uppercase text-slate-600 mb-2">
-                Card Ratings (1–99)
+                Card Ratings (1–99) • OVR Auto-Calculated
               </label>
               <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
-                {(['ovr', 'pac', 'sho', 'pas', 'dri', 'def', 'phy'] as const).map((k) => (
-                  <div key={k}>
-                    <label className="block text-[10px] font-bold uppercase text-slate-500 text-center mb-1">
-                      {k}
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={99}
-                      value={editPlayerForm[k]}
-                      onChange={(e) => setEditPlayerForm({ ...editPlayerForm, [k]: e.target.value })}
-                      className="w-full px-1.5 py-1.5 rounded-lg border border-slate-300 text-xs font-mono font-bold text-center"
-                    />
-                  </div>
-                ))}
+                {(['ovr', 'pac', 'sho', 'pas', 'dri', 'def', 'phy'] as const).map((k) => {
+                  const isOvr = k === 'ovr';
+                  return (
+                    <div key={k}>
+                      <label className="block text-[10px] font-bold uppercase text-slate-500 text-center mb-1">
+                        {isOvr ? 'OVR (Auto)' : k}
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={99}
+                        readOnly={isOvr}
+                        value={editPlayerForm[k]}
+                        onChange={(e) => {
+                          if (isOvr) return;
+                          const next = { ...editPlayerForm, [k]: e.target.value };
+                          const sum = (['pac', 'sho', 'pas', 'dri', 'def', 'phy'] as const).reduce(
+                            (acc, key) => acc + (Number(next[key]) || 0),
+                            0
+                          );
+                          next.ovr = String(Math.min(99, Math.max(1, Math.round(sum / 6))));
+                          setEditPlayerForm(next);
+                        }}
+                        className={`w-full px-1.5 py-1.5 rounded-lg border text-xs font-mono font-bold text-center ${
+                          isOvr
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                            : 'border-slate-300 text-slate-900'
+                        }`}
+                      />
+                    </div>
+                  );
+                })}
               </div>
             </div>
 

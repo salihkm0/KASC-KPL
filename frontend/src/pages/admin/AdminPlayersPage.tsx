@@ -404,32 +404,45 @@ export const AdminPlayersPage: React.FC = () => {
                   className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-sm text-slate-900"
                 />
               </div>
-              {/* Player Card Ratings (OVR, PAC, SHO, PAS, DRI, DEF, PHY) */}
+              {/* Player Card Ratings (OVR Auto-Calculated from PAC..PHY) */}
               <div className="pt-2 border-t border-slate-100">
                 <label className="text-xs text-slate-700 font-bold uppercase tracking-wider block mb-2">
-                  Player Card Ratings (1–99)
+                  Player Card Ratings (1–99) • OVR Auto-Calculated
                 </label>
                 <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
-                  {(['ovr', 'pac', 'sho', 'pas', 'dri', 'def', 'phy'] as const).map((statKey) => (
-                    <div key={statKey}>
-                      <label className="block text-[10px] font-bold uppercase text-slate-500 text-center mb-1">
-                        {statKey}
-                      </label>
-                      <input
-                        type="number"
-                        min={1}
-                        max={99}
-                        value={form.ratings[statKey]}
-                        onChange={(e) =>
-                          setForm({
-                            ...form,
-                            ratings: { ...form.ratings, [statKey]: e.target.value },
-                          })
-                        }
-                        className="w-full px-1.5 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs font-mono font-bold text-center text-slate-900"
-                      />
-                    </div>
-                  ))}
+                  {(['ovr', 'pac', 'sho', 'pas', 'dri', 'def', 'phy'] as const).map((statKey) => {
+                    const isOvr = statKey === 'ovr';
+                    return (
+                      <div key={statKey}>
+                        <label className="block text-[10px] font-bold uppercase text-slate-500 text-center mb-1">
+                          {isOvr ? 'OVR (Auto)' : statKey}
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={99}
+                          readOnly={isOvr}
+                          value={form.ratings[statKey]}
+                          onChange={(e) => {
+                            if (isOvr) return;
+                            const nextRatings = { ...form.ratings, [statKey]: e.target.value };
+                            const sum = (['pac', 'sho', 'pas', 'dri', 'def', 'phy'] as const).reduce(
+                              (acc, k) => acc + (Number(nextRatings[k]) || 0),
+                              0
+                            );
+                            const autoOvr = Math.min(99, Math.max(1, Math.round(sum / 6)));
+                            nextRatings.ovr = String(autoOvr);
+                            setForm({ ...form, ratings: nextRatings });
+                          }}
+                          className={`w-full px-1.5 py-1.5 rounded-lg border text-xs font-mono font-bold text-center ${
+                            isOvr
+                              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                              : 'bg-slate-50 border-slate-300 text-slate-900'
+                          }`}
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
               <div className="space-y-2">
