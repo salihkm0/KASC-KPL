@@ -32,7 +32,15 @@ export const ProjectorPage: React.FC = () => {
   const firstName = nameParts[0] || '';
   const restName = nameParts.slice(1).join(' ');
 
-  const fallbackRatings = DEFAULT_RATINGS_BY_POS[current?.position || 'MID'] || DEFAULT_RATINGS_BY_POS.MID;
+  const posGroup =
+    current?.position === 'GK'
+      ? 'GK'
+      : ['DEF', 'CB', 'LB', 'RB', 'LWB', 'RWB'].includes(current?.position || '')
+      ? 'DEF'
+      : ['FWD', 'CF', 'SS', 'ST', 'LWF', 'RWF', 'LW', 'RW'].includes(current?.position || '')
+      ? 'FWD'
+      : 'MID';
+  const fallbackRatings = DEFAULT_RATINGS_BY_POS[posGroup] || DEFAULT_RATINGS_BY_POS.MID;
   const r = {
     ovr: current?.ratings?.ovr ?? fallbackRatings.ovr,
     pac: current?.ratings?.pac ?? fallbackRatings.pac,

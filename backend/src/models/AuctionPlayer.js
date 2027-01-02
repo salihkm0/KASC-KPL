@@ -7,7 +7,12 @@ const auctionPlayerSchema = new mongoose.Schema(
     photo: { type: String, default: '' },
     position: {
       type: String,
-      enum: ['GK', 'DEF', 'MID', 'FWD'],
+      enum: [
+        'GK',
+        'DEF', 'CB', 'LB', 'RB', 'LWB', 'RWB',
+        'MID', 'DMF', 'CMF', 'AMF', 'LMF', 'RMF', 'CDM', 'CM', 'CAM', 'LM', 'RM',
+        'FWD', 'CF', 'SS', 'ST', 'LWF', 'RWF', 'LW', 'RW',
+      ],
       default: 'MID',
     },
     age: { type: Number },

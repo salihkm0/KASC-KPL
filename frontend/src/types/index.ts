@@ -44,7 +44,7 @@ export interface Player {
   photo?: string;
   team: Team;
   jerseyNumber: number;
-  position: 'GK' | 'DEF' | 'MID' | 'FWD';
+  position: string;
   age?: number;
   dateOfBirth?: string;
   nationality?: string;

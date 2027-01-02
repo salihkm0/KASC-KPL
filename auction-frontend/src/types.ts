@@ -13,7 +13,7 @@ export interface AuctionPlayer {
   player?: string | null;
   fullName: string;
   photo?: string;
-  position: 'GK' | 'DEF' | 'MID' | 'FWD';
+  position: string;
   age?: number;
   category: string;
   basePrice: number;

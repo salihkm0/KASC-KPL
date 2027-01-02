@@ -377,10 +377,40 @@ export const AdminPlayersPage: React.FC = () => {
                     onChange={(e) => setForm({ ...form, position: e.target.value })}
                     className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-sm text-slate-900"
                   >
-                    <option value="GK">GK</option>
-                    <option value="DEF">DEF</option>
-                    <option value="MID">MID</option>
-                    <option value="FWD">FWD</option>
+                    <optgroup label="Goalkeeper">
+                      <option value="GK">GK</option>
+                    </optgroup>
+                    <optgroup label="Defenders">
+                      <option value="CB">CB</option>
+                      <option value="LB">LB</option>
+                      <option value="RB">RB</option>
+                      <option value="LWB">LWB</option>
+                      <option value="RWB">RWB</option>
+                      <option value="DEF">DEF</option>
+                    </optgroup>
+                    <optgroup label="Midfielders">
+                      <option value="DMF">DMF</option>
+                      <option value="CMF">CMF</option>
+                      <option value="AMF">AMF</option>
+                      <option value="LMF">LMF</option>
+                      <option value="RMF">RMF</option>
+                      <option value="CDM">CDM</option>
+                      <option value="CM">CM</option>
+                      <option value="CAM">CAM</option>
+                      <option value="LM">LM</option>
+                      <option value="RM">RM</option>
+                      <option value="MID">MID</option>
+                    </optgroup>
+                    <optgroup label="Forwards">
+                      <option value="CF">CF</option>
+                      <option value="SS">SS</option>
+                      <option value="ST">ST</option>
+                      <option value="LWF">LWF</option>
+                      <option value="RWF">RWF</option>
+                      <option value="LW">LW</option>
+                      <option value="RW">RW</option>
+                      <option value="FWD">FWD</option>
+                    </optgroup>
                   </select>
                 </div>
                 <div>

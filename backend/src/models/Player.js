@@ -9,7 +9,12 @@ const playerSchema = new mongoose.Schema(
     jerseyNumber: { type: Number, required: true, min: 1, max: 99 },
     position: {
       type: String,
-      enum: ['GK', 'DEF', 'MID', 'FWD'],
+      enum: [
+        'GK',
+        'DEF', 'CB', 'LB', 'RB', 'LWB', 'RWB',
+        'MID', 'DMF', 'CMF', 'AMF', 'LMF', 'RMF', 'CDM', 'CM', 'CAM', 'LM', 'RM',
+        'FWD', 'CF', 'SS', 'ST', 'LWF', 'RWF', 'LW', 'RW',
+      ],
       required: true,
     },
     dateOfBirth: { type: Date },
