@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { useAuction } from '../context/AuctionContext';
 import { apiFetch, formatMoney, getImageUrl, getTierIncrement } from '../lib/api';
-import { AuctionCategory, AuctionPlayer, AuctionState, AuctionTeam } from '../types';
+import { AuctionCategory, AuctionPlayer, AuctionState, AuctionTeam, ManagerDashboardConfig } from '../types';
 import { TeamBadge } from '../components/TeamBadge';
 import { HammerCelebration } from '../components/HammerCelebration';
 
@@ -65,6 +65,14 @@ export const AuctioneerPage: React.FC = () => {
   const [categoriesForm, setCategoriesForm] = useState<AuctionCategory[]>([]);
   const [draggedCatIdx, setDraggedCatIdx] = useState<number | null>(null);
   const [syncCategoryPrices, setSyncCategoryPrices] = useState(true);
+  const [managerCfg, setManagerCfg] = useState<ManagerDashboardConfig>({
+    allowManagerBidding: false,
+    showRemainingPurse: true,
+    showMaxBidAllowed: true,
+    showLivePlayerDetails: true,
+    showBoughtPlayers: true,
+    showOtherTeamsPurse: true,
+  });
 
   const moveCategory = (fromIdx: number, toIdx: number) => {
     if (toIdx < 0 || toIdx >= categoriesForm.length || fromIdx === toIdx) return;
@@ -168,6 +176,9 @@ export const AuctioneerPage: React.FC = () => {
       );
       if (state.settings.bidIncrements?.length) {
         setBidIncrement(state.settings.bidIncrements[0]);
+      }
+      if (state.settings.managerDashboardConfig) {
+        setManagerCfg(state.settings.managerDashboardConfig);
       }
     }
   }, [state?.settings?._id]);
@@ -313,6 +324,7 @@ export const AuctioneerPage: React.FC = () => {
           bidIncrements: increments,
           categories: categoriesForm,
           syncCategoryPrices,
+          managerDashboardConfig: managerCfg,
         }),
       });
       setStateDirect(next);
@@ -1149,6 +1161,43 @@ export const AuctioneerPage: React.FC = () => {
                 />
                 Apply updated category base prices to all Upcoming &amp; Unsold players
               </label>
+            </div>
+
+            {/* Manager Dashboard Customization */}
+            <div className="pt-4 border-t border-slate-100 space-y-2.5">
+              <div>
+                <h3 className="font-display text-lg font-extrabold uppercase text-slate-900">
+                  Manager Dashboard Customization
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Choose what Team Managers can see and do on <span className="font-mono">/manager</span>.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                {(
+                  [
+                    ['showRemainingPurse', 'Show Remaining Purse'],
+                    ['showMaxBidAllowed', 'Show Max Bid Allowed'],
+                    ['showLivePlayerDetails', 'Show Live Player Details & Ratings'],
+                    ['showBoughtPlayers', 'Show Bought Players & Prices'],
+                    ['showOtherTeamsPurse', 'Show Other Teams Purse & Slots'],
+                    ['allowManagerBidding', 'Allow Managers to Place Bids (Admin-only when off)'],
+                  ] as const
+                ).map(([key, label]) => (
+                  <label
+                    key={key}
+                    className="flex items-center gap-2.5 p-2.5 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={managerCfg[key]}
+                      onChange={(e) => setManagerCfg({ ...managerCfg, [key]: e.target.checked })}
+                      className="rounded border-slate-300"
+                    />
+                    <span className="font-semibold text-slate-700">{label}</span>
+                  </label>
+                ))}
+              </div>
             </div>
 
             <button

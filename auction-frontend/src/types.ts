@@ -70,6 +70,15 @@ export interface AuctionCategory {
   sortOrder?: number;
 }
 
+export interface ManagerDashboardConfig {
+  allowManagerBidding: boolean;
+  showRemainingPurse: boolean;
+  showMaxBidAllowed: boolean;
+  showLivePlayerDetails: boolean;
+  showBoughtPlayers: boolean;
+  showOtherTeamsPurse: boolean;
+}
+
 export interface AuctionSettings {
   _id?: string;
   title: string;
@@ -80,6 +89,7 @@ export interface AuctionSettings {
   categories?: AuctionCategory[];
   bidIncrements: number[];
   timerSeconds: number;
+  managerDashboardConfig?: ManagerDashboardConfig;
   status: 'Idle' | 'Live' | 'Paused' | 'Completed';
   currentPlayer?: AuctionPlayer | null;
   currentBid: number;

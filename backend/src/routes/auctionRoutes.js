@@ -344,9 +344,15 @@ const placeBidForTeam = async ({ auctionTeamId, amount, placedBy }) => {
   return { team, bidAmount };
 };
 
-// Manager: Place Live Bid
+// Manager: Place Live Bid (only if allowManagerBidding is enabled by Admin)
 router.post('/manager/bid', protectManager, async (req, res, next) => {
   try {
+    const settings = await getOrCreateSettings();
+    if (!settings.managerDashboardConfig?.allowManagerBidding) {
+      return res.status(403).json({
+        message: 'Bidding from manager portal is disabled. Only the Auctioneer/Admin can place bids.',
+      });
+    }
     const { amount } = req.body;
     const { team, bidAmount } = await placeBidForTeam({
       auctionTeamId: req.managerTeamId,
@@ -393,6 +399,7 @@ router.put('/settings', async (req, res, next) => {
       timerSeconds,
       categories,
       syncCategoryPrices,
+      managerDashboardConfig,
     } = req.body;
 
     if (title !== undefined) settings.title = title;
@@ -402,6 +409,12 @@ router.put('/settings', async (req, res, next) => {
     if (defaultBasePrice !== undefined) settings.defaultBasePrice = Number(defaultBasePrice);
     if (Array.isArray(bidIncrements)) settings.bidIncrements = bidIncrements.map(Number).filter((n) => n > 0);
     if (timerSeconds !== undefined) settings.timerSeconds = Number(timerSeconds);
+    if (managerDashboardConfig && typeof managerDashboardConfig === 'object') {
+      settings.managerDashboardConfig = {
+        ...(settings.managerDashboardConfig?.toObject?.() || settings.managerDashboardConfig || {}),
+        ...managerDashboardConfig,
+      };
+    }
     if (Array.isArray(categories)) {
       settings.categories = categories
         .filter((c) => c && String(c.name || '').trim())

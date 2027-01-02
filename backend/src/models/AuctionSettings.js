@@ -27,6 +27,14 @@ const auctionSettingsSchema = new mongoose.Schema(
     },
     bidIncrements: { type: [Number], default: [25000, 50000, 100000] },
     timerSeconds: { type: Number, default: 30, min: 0, max: 300 },
+    managerDashboardConfig: {
+      allowManagerBidding: { type: Boolean, default: false },
+      showRemainingPurse: { type: Boolean, default: true },
+      showMaxBidAllowed: { type: Boolean, default: true },
+      showLivePlayerDetails: { type: Boolean, default: true },
+      showBoughtPlayers: { type: Boolean, default: true },
+      showOtherTeamsPurse: { type: Boolean, default: true },
+    },
     status: {
       type: String,
       enum: ['Idle', 'Live', 'Paused', 'Completed'],
