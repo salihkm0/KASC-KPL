@@ -13,6 +13,18 @@ export function formatMoney(amount: number, symbol = '₹'): string {
   return `${symbol}${Number(amount || 0).toLocaleString('en-IN')}`;
 }
 
+/**
+ * Tiered bid increment rule:
+ * - Up to 5 Lakh (< 500,000): +25,000
+ * - 5 Lakh to 10 Lakh (< 1,000,000): +50,000
+ * - 10 Lakh and above (>= 1,000,000): +1,00,000
+ */
+export function getTierIncrement(currentBid: number): number {
+  if (currentBid < 500000) return 25000;
+  if (currentBid < 1000000) return 50000;
+  return 100000;
+}
+
 export async function apiFetch<T>(
   endpoint: string,
   options: RequestInit & { tokenKey?: 'kpl_auction_admin_token' | 'kpl_auction_manager_token' } = {}

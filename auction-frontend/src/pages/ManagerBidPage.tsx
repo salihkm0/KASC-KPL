@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import toast from 'react-hot-toast';
 import { Clock, Gavel, LogOut, Shield, User } from 'lucide-react';
 import { useAuction } from '../context/AuctionContext';
-import { apiFetch, formatMoney, getImageUrl } from '../lib/api';
+import { apiFetch, formatMoney, getImageUrl, getTierIncrement } from '../lib/api';
 import { AuctionState } from '../types';
 import { TeamBadge } from '../components/TeamBadge';
 import { HammerCelebration } from '../components/HammerCelebration';
@@ -142,8 +142,9 @@ export const ManagerBidPage: React.FC = () => {
   const highest = settings.highestBidder;
   const isLeading = highest?._id === myTeam._id;
   const isLive = settings.status === 'Live' && Boolean(current);
-  const increments = settings.bidIncrements?.length ? settings.bidIncrements : [1000, 2000, 5000, 10000];
   const hasBid = Boolean(highest);
+  const tierIncrement = getTierIncrement(settings.currentBid);
+  const minNextBid = hasBid ? settings.currentBid + tierIncrement : current?.basePrice || 0;
   const currentCatRule = current
     ? (settings.categories || []).find((c) => c.name.toLowerCase() === current.category.toLowerCase())
     : null;
@@ -294,24 +295,18 @@ export const ManagerBidPage: React.FC = () => {
                   Open Bid at {formatMoney(current.basePrice, currency)}
                 </button>
               ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  {increments.map((inc) => {
-                    const target = settings.currentBid + inc;
-                    const disabled = bidding || target > effectiveMaxBid;
-                    return (
-                      <button
-                        key={inc}
-                        onClick={() => placeBid(target)}
-                        disabled={disabled}
-                        className="py-3.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition disabled:opacity-35"
-                      >
-                        +{formatMoney(inc, currency)}
-                        <span className="block text-[11px] font-mono opacity-80">
-                          {formatMoney(target, currency)}
-                        </span>
-                      </button>
-                    );
-                  })}
+                <div className="space-y-2.5">
+                  <button
+                    onClick={() => placeBid(minNextBid)}
+                    disabled={bidding || minNextBid > effectiveMaxBid}
+                    className="w-full py-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-base uppercase tracking-wider flex items-center justify-center gap-2 transition disabled:opacity-40"
+                  >
+                    <Gavel className="w-5 h-5" />
+                    Bid +{formatMoney(tierIncrement, currency)} ({formatMoney(minNextBid, currency)})
+                  </button>
+                  <p className="text-[11px] text-center text-slate-400">
+                    Tier Rule: &lt;5L: +₹25,000 • 5L–10L: +₹50,000 • 10L+: +₹1,00,000
+                  </p>
                 </div>
               )}
 

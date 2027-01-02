@@ -21,7 +21,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useAuction } from '../context/AuctionContext';
-import { apiFetch, formatMoney, getImageUrl } from '../lib/api';
+import { apiFetch, formatMoney, getImageUrl, getTierIncrement } from '../lib/api';
 import { AuctionCategory, AuctionPlayer, AuctionState, AuctionTeam } from '../types';
 import { TeamBadge } from '../components/TeamBadge';
 import { HammerCelebration } from '../components/HammerCelebration';
@@ -56,11 +56,11 @@ export const AuctioneerPage: React.FC = () => {
   const [settingsForm, setSettingsForm] = useState({
     title: '',
     currencySymbol: '₹',
-    defaultPurse: '100000',
+    defaultPurse: '2000000',
     maxSquadSize: '7',
     defaultBasePrice: '5000',
     timerSeconds: '30',
-    bidIncrements: '1000, 2000, 5000, 10000',
+    bidIncrements: '25000, 50000, 100000',
   });
   const [categoriesForm, setCategoriesForm] = useState<AuctionCategory[]>([]);
   const [draggedCatIdx, setDraggedCatIdx] = useState<number | null>(null);
@@ -149,11 +149,11 @@ export const AuctioneerPage: React.FC = () => {
       setSettingsForm({
         title: state.settings.title || 'KPL Season 04 Player Auction',
         currencySymbol: state.settings.currencySymbol || '₹',
-        defaultPurse: String(state.settings.defaultPurse || 100000),
+        defaultPurse: String(state.settings.defaultPurse || 2000000),
         maxSquadSize: String(state.settings.maxSquadSize || 7),
         defaultBasePrice: String(state.settings.defaultBasePrice || 5000),
         timerSeconds: String(state.settings.timerSeconds ?? 30),
-        bidIncrements: (state.settings.bidIncrements || [1000, 2000, 5000, 10000]).join(', '),
+        bidIncrements: (state.settings.bidIncrements || [25000, 50000, 100000]).join(', '),
       });
       setCategoriesForm(
         state.settings.categories?.length
@@ -548,25 +548,23 @@ export const AuctioneerPage: React.FC = () => {
                   <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
                     Place Bid for Team
                   </p>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] text-slate-400">Increment:</span>
-                    {increments.map((inc) => (
-                      <button
-                        key={inc}
-                        onClick={() => setBidIncrement(inc)}
-                        className={`px-2.5 py-1 rounded text-xs font-mono font-bold ${
-                          bidIncrement === inc ? 'bg-amber-400 text-slate-950' : 'bg-white/10 text-slate-300'
-                        }`}
-                      >
-                        +{formatMoney(inc, currency)}
-                      </button>
-                    ))}
+                  <div className="flex items-center gap-2">
+                    <span className="px-2.5 py-1 rounded bg-amber-400/20 border border-amber-400/40 text-xs font-mono font-bold text-amber-300">
+                      Auto Tier Increment: +{formatMoney(getTierIncrement(settings.currentBid), currency)}
+                    </span>
+                    <button
+                      onClick={() => setBidIncrement(getTierIncrement(settings.currentBid))}
+                      className="text-[11px] text-slate-400 hover:text-white underline"
+                    >
+                      Use Tier
+                    </button>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
                   {teams.map((t) => {
-                    const nextBid = highest ? settings.currentBid + bidIncrement : current.basePrice;
+                    const activeInc = getTierIncrement(settings.currentBid);
+                    const nextBid = highest ? settings.currentBid + activeInc : current.basePrice;
                     const catRule = (settings.categories || []).find(
                       (c) => c.name.toLowerCase() === current.category.toLowerCase()
                     );

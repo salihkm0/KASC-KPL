@@ -263,7 +263,14 @@ const placeBidForTeam = async ({ auctionTeamId, amount, placedBy }) => {
 
   const bidAmount = Number(amount);
   const hasExistingBid = Boolean(settings.highestBidder);
-  const minValidBid = hasExistingBid ? settings.currentBid + 1 : player.basePrice;
+  const getTierIncrement = (current) => {
+    if (current < 500000) return 25000;
+    if (current < 1000000) return 50000;
+    return 100000;
+  };
+  const minValidBid = hasExistingBid
+    ? settings.currentBid + getTierIncrement(settings.currentBid)
+    : player.basePrice;
   if (Number.isNaN(bidAmount) || bidAmount < minValidBid) {
     throw Object.assign(
       new Error(`Bid must be at least ${settings.currencySymbol}${minValidBid.toLocaleString()}`),

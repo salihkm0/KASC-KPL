@@ -4,7 +4,7 @@ const auctionSettingsSchema = new mongoose.Schema(
   {
     title: { type: String, default: 'KPL Season 04 Player Auction' },
     currencySymbol: { type: String, default: '₹' },
-    defaultPurse: { type: Number, default: 100000, min: 1000 },
+    defaultPurse: { type: Number, default: 2000000, min: 1000 },
     maxSquadSize: { type: Number, default: 7, min: 1, max: 30 },
     defaultBasePrice: { type: Number, default: 5000, min: 0 },
     categories: {
@@ -25,7 +25,7 @@ const auctionSettingsSchema = new mongoose.Schema(
         { name: 'Icon', basePrice: 10000, maxBid: 0, maxPlayersPerTeam: 0, sortOrder: 5 },
       ],
     },
-    bidIncrements: { type: [Number], default: [1000, 2000, 5000, 10000] },
+    bidIncrements: { type: [Number], default: [25000, 50000, 100000] },
     timerSeconds: { type: Number, default: 30, min: 0, max: 300 },
     status: {
       type: String,
