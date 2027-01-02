@@ -153,7 +153,7 @@ export const ManagerBidPage: React.FC = () => {
   const isLeading = highest?._id === myTeam._id;
   const isLive = settings.status === 'Live' && Boolean(current);
   const hasBid = Boolean(highest);
-  const tierIncrement = getTierIncrement(settings.currentBid);
+  const tierIncrement = getTierIncrement(settings.currentBid, settings.bidTiers);
   const minNextBid = hasBid ? settings.currentBid + tierIncrement : current?.basePrice || 0;
   const currentCatRule = current
     ? (settings.categories || []).find((c) => c.name.toLowerCase() === current.category.toLowerCase())

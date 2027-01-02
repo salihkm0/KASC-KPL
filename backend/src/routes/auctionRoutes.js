@@ -264,9 +264,19 @@ const placeBidForTeam = async ({ auctionTeamId, amount, placedBy }) => {
   const bidAmount = Number(amount);
   const hasExistingBid = Boolean(settings.highestBidder);
   const getTierIncrement = (current) => {
-    if (current < 500000) return 25000;
-    if (current < 1000000) return 50000;
-    return 100000;
+    const tiers = settings.bidTiers?.length
+      ? settings.bidTiers
+      : [
+          { upTo: 500000, increment: 25000 },
+          { upTo: 1000000, increment: 50000 },
+          { upTo: 0, increment: 100000 },
+        ];
+    const bounded = tiers.filter((t) => Number(t.upTo) > 0).sort((a, b) => a.upTo - b.upTo);
+    for (const t of bounded) {
+      if (current < Number(t.upTo)) return Number(t.increment);
+    }
+    const fallback = tiers.find((t) => Number(t.upTo) === 0) || bounded[bounded.length - 1];
+    return Number(fallback?.increment || 25000);
   };
   const minValidBid = hasExistingBid
     ? settings.currentBid + getTierIncrement(settings.currentBid)
@@ -396,6 +406,7 @@ router.put('/settings', async (req, res, next) => {
       maxSquadSize,
       defaultBasePrice,
       bidIncrements,
+      bidTiers,
       timerSeconds,
       categories,
       syncCategoryPrices,
@@ -408,6 +419,14 @@ router.put('/settings', async (req, res, next) => {
     if (maxSquadSize !== undefined) settings.maxSquadSize = Number(maxSquadSize);
     if (defaultBasePrice !== undefined) settings.defaultBasePrice = Number(defaultBasePrice);
     if (Array.isArray(bidIncrements)) settings.bidIncrements = bidIncrements.map(Number).filter((n) => n > 0);
+    if (Array.isArray(bidTiers)) {
+      settings.bidTiers = bidTiers
+        .filter((t) => t && Number(t.increment) > 0)
+        .map((t) => ({
+          upTo: Math.max(0, Number(t.upTo) || 0),
+          increment: Math.max(1, Number(t.increment)),
+        }));
+    }
     if (timerSeconds !== undefined) settings.timerSeconds = Number(timerSeconds);
     if (managerDashboardConfig && typeof managerDashboardConfig === 'object') {
       settings.managerDashboardConfig = {

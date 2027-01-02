@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { useAuction } from '../context/AuctionContext';
 import { apiFetch, formatMoney, getImageUrl, getTierIncrement } from '../lib/api';
-import { AuctionCategory, AuctionPlayer, AuctionState, AuctionTeam, ManagerDashboardConfig } from '../types';
+import { AuctionCategory, AuctionPlayer, AuctionState, AuctionTeam, BidTier, ManagerDashboardConfig } from '../types';
 import { TeamBadge } from '../components/TeamBadge';
 import { HammerCelebration } from '../components/HammerCelebration';
 
@@ -63,6 +63,11 @@ export const AuctioneerPage: React.FC = () => {
     bidIncrements: '25000, 50000, 100000',
   });
   const [categoriesForm, setCategoriesForm] = useState<AuctionCategory[]>([]);
+  const [bidTiersForm, setBidTiersForm] = useState<BidTier[]>([
+    { upTo: 500000, increment: 25000 },
+    { upTo: 1000000, increment: 50000 },
+    { upTo: 0, increment: 100000 },
+  ]);
   const [draggedCatIdx, setDraggedCatIdx] = useState<number | null>(null);
   const [syncCategoryPrices, setSyncCategoryPrices] = useState(true);
   const [managerCfg, setManagerCfg] = useState<ManagerDashboardConfig>({
@@ -179,6 +184,9 @@ export const AuctioneerPage: React.FC = () => {
       }
       if (state.settings.managerDashboardConfig) {
         setManagerCfg(state.settings.managerDashboardConfig);
+      }
+      if (state.settings.bidTiers?.length) {
+        setBidTiersForm(state.settings.bidTiers);
       }
     }
   }, [state?.settings?._id]);
@@ -325,6 +333,7 @@ export const AuctioneerPage: React.FC = () => {
           categories: categoriesForm,
           syncCategoryPrices,
           managerDashboardConfig: managerCfg,
+          bidTiers: bidTiersForm,
         }),
       });
       setStateDirect(next);
@@ -562,10 +571,10 @@ export const AuctioneerPage: React.FC = () => {
                   </p>
                   <div className="flex items-center gap-2">
                     <span className="px-2.5 py-1 rounded bg-amber-400/20 border border-amber-400/40 text-xs font-mono font-bold text-amber-300">
-                      Auto Tier Increment: +{formatMoney(getTierIncrement(settings.currentBid), currency)}
+                      Auto Tier Increment: +{formatMoney(getTierIncrement(settings.currentBid, settings.bidTiers), currency)}
                     </span>
                     <button
-                      onClick={() => setBidIncrement(getTierIncrement(settings.currentBid))}
+                      onClick={() => setBidIncrement(getTierIncrement(settings.currentBid, settings.bidTiers))}
                       className="text-[11px] text-slate-400 hover:text-white underline"
                     >
                       Use Tier
@@ -575,7 +584,7 @@ export const AuctioneerPage: React.FC = () => {
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
                   {teams.map((t) => {
-                    const activeInc = getTierIncrement(settings.currentBid);
+                    const activeInc = getTierIncrement(settings.currentBid, settings.bidTiers);
                     const nextBid = highest ? settings.currentBid + activeInc : current.basePrice;
                     const catRule = (settings.categories || []).find(
                       (c) => c.name.toLowerCase() === current.category.toLowerCase()
@@ -1001,6 +1010,67 @@ export const AuctioneerPage: React.FC = () => {
                   onChange={(e) => setSettingsForm({ ...settingsForm, bidIncrements: e.target.value })}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
                 />
+              </div>
+            </div>
+
+            {/* Tiered Bid Increments */}
+            <div className="pt-4 border-t border-slate-100 space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="font-display text-lg font-extrabold uppercase text-slate-900">
+                    Tiered Bid Increments
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Set automatic bid step by price range (<span className="font-mono">0</span> = Above all other tiers).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBidTiersForm([...bidTiersForm, { upTo: 0, increment: 25000 }])}
+                  className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold uppercase text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add Tier
+                </button>
+              </div>
+              <div className="space-y-2">
+                <div className="grid grid-cols-12 gap-2 text-[10px] font-bold uppercase text-slate-400 px-1">
+                  <span className="col-span-6">Up To ({currency}, 0 = Above All)</span>
+                  <span className="col-span-5">Increment ({currency})</span>
+                  <span className="col-span-1" />
+                </div>
+                {bidTiersForm.map((tier, idx) => (
+                  <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+                    <input
+                      type="number"
+                      value={tier.upTo}
+                      onChange={(e) => {
+                        const next = [...bidTiersForm];
+                        next[idx] = { ...tier, upTo: Number(e.target.value) };
+                        setBidTiersForm(next);
+                      }}
+                      placeholder="0 = Above All"
+                      className="col-span-6 px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono"
+                    />
+                    <input
+                      type="number"
+                      value={tier.increment}
+                      onChange={(e) => {
+                        const next = [...bidTiersForm];
+                        next[idx] = { ...tier, increment: Number(e.target.value) };
+                        setBidTiersForm(next);
+                      }}
+                      placeholder="Increment"
+                      className="col-span-5 px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setBidTiersForm(bidTiersForm.filter((_, i) => i !== idx))}
+                      className="col-span-1 p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex justify-center"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
               </div>
             </div>
 

@@ -26,6 +26,19 @@ const auctionSettingsSchema = new mongoose.Schema(
       ],
     },
     bidIncrements: { type: [Number], default: [25000, 50000, 100000] },
+    bidTiers: {
+      type: [
+        {
+          upTo: { type: Number, default: 0, min: 0 },
+          increment: { type: Number, required: true, min: 1 },
+        },
+      ],
+      default: [
+        { upTo: 500000, increment: 25000 },
+        { upTo: 1000000, increment: 50000 },
+        { upTo: 0, increment: 100000 },
+      ],
+    },
     timerSeconds: { type: Number, default: 30, min: 0, max: 300 },
     managerDashboardConfig: {
       allowManagerBidding: { type: Boolean, default: false },

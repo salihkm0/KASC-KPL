@@ -79,6 +79,11 @@ export interface ManagerDashboardConfig {
   showOtherTeamsPurse: boolean;
 }
 
+export interface BidTier {
+  upTo: number;
+  increment: number;
+}
+
 export interface AuctionSettings {
   _id?: string;
   title: string;
@@ -88,6 +93,7 @@ export interface AuctionSettings {
   defaultBasePrice: number;
   categories?: AuctionCategory[];
   bidIncrements: number[];
+  bidTiers?: BidTier[];
   timerSeconds: number;
   managerDashboardConfig?: ManagerDashboardConfig;
   status: 'Idle' | 'Live' | 'Paused' | 'Completed';

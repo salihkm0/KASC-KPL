@@ -19,10 +19,24 @@ export function formatMoney(amount: number, symbol = '₹'): string {
  * - 5 Lakh to 10 Lakh (< 1,000,000): +50,000
  * - 10 Lakh and above (>= 1,000,000): +1,00,000
  */
-export function getTierIncrement(currentBid: number): number {
-  if (currentBid < 500000) return 25000;
-  if (currentBid < 1000000) return 50000;
-  return 100000;
+export function getTierIncrement(
+  currentBid: number,
+  bidTiers?: Array<{ upTo: number; increment: number }>
+): number {
+  const tiers =
+    bidTiers && bidTiers.length > 0
+      ? bidTiers
+      : [
+          { upTo: 500000, increment: 25000 },
+          { upTo: 1000000, increment: 50000 },
+          { upTo: 0, increment: 100000 },
+        ];
+  const bounded = tiers.filter((t) => Number(t.upTo) > 0).sort((a, b) => a.upTo - b.upTo);
+  for (const t of bounded) {
+    if (currentBid < Number(t.upTo)) return Number(t.increment);
+  }
+  const fallback = tiers.find((t) => Number(t.upTo) === 0) || bounded[bounded.length - 1];
+  return Number(fallback?.increment || 25000);
 }
 
 export async function apiFetch<T>(
