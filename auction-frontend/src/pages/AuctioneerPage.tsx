@@ -1309,10 +1309,23 @@ export const AuctioneerPage: React.FC = () => {
               <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
                 {(['ovr', 'pac', 'sho', 'pas', 'dri', 'def', 'phy'] as const).map((k) => {
                   const isOvr = k === 'ovr';
+                  const gkLabels: Record<string, string> = {
+                    pac: 'DIV',
+                    sho: 'HAN',
+                    pas: 'KIC',
+                    dri: 'REF',
+                    def: 'SPE',
+                    phy: 'POS',
+                  };
+                  const label = isOvr
+                    ? 'OVR (Auto)'
+                    : editPlayerForm.position === 'GK'
+                    ? gkLabels[k]
+                    : k;
                   return (
                     <div key={k}>
                       <label className="block text-[10px] font-bold uppercase text-slate-500 text-center mb-1">
-                        {isOvr ? 'OVR (Auto)' : k}
+                        {label}
                       </label>
                       <input
                         type="number"

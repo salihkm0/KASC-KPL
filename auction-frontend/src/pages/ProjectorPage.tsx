@@ -164,35 +164,47 @@ export const ProjectorPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* 2-Column FIFA Ratings Grid */}
+              {/* 2-Column FIFA Ratings Grid (GK uses DIV/HAN/KIC | REF/SPE/POS) */}
               <div className="inline-grid grid-cols-2 gap-x-8 pt-1 max-w-xs font-display text-2xl tracking-wide">
                 <div className="space-y-1.5 pr-6 border-r border-amber-400/50">
                   <div className="flex items-center gap-2">
                     <span className="font-extrabold text-amber-400 tabular-nums w-7">{r.pac}</span>
-                    <span className="text-slate-200 font-semibold">PAC</span>
+                    <span className="text-slate-200 font-semibold">
+                      {current.position === 'GK' ? 'DIV' : 'PAC'}
+                    </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="font-extrabold text-amber-400 tabular-nums w-7">{r.sho}</span>
-                    <span className="text-slate-200 font-semibold">SHO</span>
+                    <span className="text-slate-200 font-semibold">
+                      {current.position === 'GK' ? 'HAN' : 'SHO'}
+                    </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="font-extrabold text-amber-400 tabular-nums w-7">{r.pas}</span>
-                    <span className="text-slate-200 font-semibold">PAS</span>
+                    <span className="text-slate-200 font-semibold">
+                      {current.position === 'GK' ? 'KIC' : 'PAS'}
+                    </span>
                   </div>
                 </div>
 
                 <div className="space-y-1.5 pl-2">
                   <div className="flex items-center gap-2">
                     <span className="font-extrabold text-amber-400 tabular-nums w-7">{r.dri}</span>
-                    <span className="text-slate-200 font-semibold">DRI</span>
+                    <span className="text-slate-200 font-semibold">
+                      {current.position === 'GK' ? 'REF' : 'DRI'}
+                    </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="font-extrabold text-amber-400 tabular-nums w-7">{r.def}</span>
-                    <span className="text-slate-200 font-semibold">DEF</span>
+                    <span className="text-slate-200 font-semibold">
+                      {current.position === 'GK' ? 'SPE' : 'DEF'}
+                    </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="font-extrabold text-amber-400 tabular-nums w-7">{r.phy}</span>
-                    <span className="text-slate-200 font-semibold">PHY</span>
+                    <span className="text-slate-200 font-semibold">
+                      {current.position === 'GK' ? 'POS' : 'PHY'}
+                    </span>
                   </div>
                 </div>
               </div>
