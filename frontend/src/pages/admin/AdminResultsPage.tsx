@@ -5,13 +5,16 @@ import { Match } from '../../types';
 
 export const AdminResultsPage: React.FC = () => {
   const [matches, setMatches] = useState<Match[]>([]);
+  const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<Match | null>(null);
   const [reportText, setReportText] = useState('');
 
   const load = () => {
+    setLoading(true);
     apiFetch<Match[]>('/admin/matches')
       .then((all) => setMatches(all.filter((m) => ['Full Time', 'Live', 'Half Time'].includes(m.status))))
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoading(false));
   };
 
   useEffect(() => {
@@ -56,7 +59,21 @@ export const AdminResultsPage: React.FC = () => {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {matches.map((m) => (
+            {loading ? (
+              <tr>
+                <td colSpan={5} className="py-10 text-center text-xs text-slate-400">
+                  Loading results...
+                </td>
+              </tr>
+            ) : matches.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="py-10 text-center text-sm text-slate-500">
+                  No live or completed matches yet. Results will appear here once matches are started or finished in{' '}
+                  <strong className="text-slate-800">Live Control</strong>.
+                </td>
+              </tr>
+            ) : (
+              matches.map((m) => (
               <tr key={m._id} className="hover:bg-slate-50">
                 <td className="py-3 px-4 font-semibold text-slate-900">
                   {m.homeTeam?.name || m.homePlaceholder} vs {m.awayTeam?.name || m.awayPlaceholder}
@@ -98,7 +115,8 @@ export const AdminResultsPage: React.FC = () => {
                   </button>
                 </td>
               </tr>
-            ))}
+            ))
+            )}
           </tbody>
         </table>
       </div>
